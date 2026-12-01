@@ -82,6 +82,7 @@
       z-index: 2;
       width: 100%;
       max-width: 520px;
+      margin: 20px 0;
       background:
         radial-gradient(ellipse at top, #fffbe9, var(--parchment) 60%, var(--parchment-edge));
       border: 7px solid var(--wood);
@@ -201,6 +202,50 @@
     #listenBtn { background: var(--cta);  color: var(--cta-text); box-shadow: 0 6px 0 var(--cta-dark); }
     #stopBtn   { background: var(--stop); color: #fff;            box-shadow: 0 6px 0 var(--stop-dark); }
 
+    /* ===== 7b. MICROPHONE ET TEXTE RECONNU ===== */
+    .mic-row { margin-top: 16px; }
+    #micBtn { background: var(--forest-mid); color: #f2ffe9; box-shadow: 0 6px 0 var(--forest-deep); }
+    #micBtn.listening {
+      background: var(--stop);
+      box-shadow: 0 6px 0 var(--stop-dark);
+      animation: mic-pulse 1s ease-in-out infinite;
+    }
+
+    .heard {
+      margin: 16px 0 0;
+      background: #fff;
+      border: 3px dashed var(--forest-far);
+      border-radius: 16px;
+      padding: 10px 14px;
+      text-align: left;
+      min-height: 4.2em;
+    }
+    .heard-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--forest-mid);
+    }
+    #heardText { font-size: 1.15rem; font-weight: 600; color: var(--ink); }
+    #heardText.empty { color: #9aa79f; font-weight: 400; }
+
+    .fallback { margin-top: 16px; text-align: left; font-weight: 600; }
+    .fallback[hidden] { display: none; }
+    .fallback p { margin: 0 0 8px; font-size: 0.95rem; }
+    .fallback .row { display: flex; gap: 10px; }
+    .fallback input {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-body);
+      font-size: 1.05rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 3px solid var(--wood);
+    }
+    #sendBtn { background: var(--forest-mid); color: #f2ffe9; box-shadow: 0 6px 0 var(--forest-deep); padding: 10px 18px; }
+
     .status { margin: 20px 0 6px; min-height: 1.6em; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
 
     /* ===== 8. ANIMATIONS ===== */
@@ -211,6 +256,7 @@
     @keyframes blink { 0%,92%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
     @keyframes talk { from { transform: scaleY(0.45); } to { transform: scaleY(1.1); } }
     @keyframes bars { 0%,100% { height: 6px; } 50% { height: 24px; } }
+    @keyframes mic-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
     @keyframes mist-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
     @keyframes drift {
       0%   { transform: translate(0, 0); opacity: 0; }
@@ -383,6 +429,28 @@
       </button>
     </div>
 
+    <!-- Stage 2 : microphone -->
+    <div class="buttons mic-row">
+      <button id="micBtn" onclick="toggleMic()">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>
+        <span id="micLabel">Talk to Lumi</span>
+      </button>
+    </div>
+
+    <div class="heard">
+      <span class="heard-label">You said:</span>
+      <span id="heardText" class="empty">Press the green microphone and speak English!</span>
+    </div>
+
+    <!-- Champ de secours : visible seulement si le navigateur ne sait pas écouter -->
+    <div class="fallback" id="fallback" hidden>
+      <p>Your browser cannot hear you, but you can type to Lumi!</p>
+      <div class="row">
+        <input type="text" id="typedInput" placeholder="Type in English..." maxlength="200">
+        <button id="sendBtn" onclick="sendTyped()">Send</button>
+      </div>
+    </div>
+
     <p class="status" id="status" aria-live="polite">Lumi is ready for the adventure!</p>
   </main>
 
@@ -394,6 +462,11 @@
     const statusEl  = document.getElementById("status");
     const listenBtn = document.getElementById("listenBtn");
     const stopBtn   = document.getElementById("stopBtn");
+    const micBtn    = document.getElementById("micBtn");
+    const micLabel  = document.getElementById("micLabel");
+    const heardText = document.getElementById("heardText");
+    const fallback  = document.getElementById("fallback");
+    const typedInput = document.getElementById("typedInput");
 
     // ===== B. LA VOIX DE LUMI : recopie ici tes 3 réglages =====
     const VOICE_NAME = "";    // entre guillemets : le nom EXACT de ta voix choisie (laisser "" = voix en-US automatique)
@@ -428,7 +501,7 @@
       fireflyBox.appendChild(f);
     }
 
-    // ===== F. Vérifier que le navigateur sait parler =====
+    // ===== F. Vérifier ce que le navigateur sait faire =====
     const speechSupported = "speechSynthesis" in window;
     if (!speechSupported) {
       statusEl.textContent = "Oh no! This browser cannot speak. Please use Google Chrome.";
@@ -437,12 +510,23 @@
       window.speechSynthesis.getVoices(); // "réveille" la liste des voix (Chrome la charge avec un retard)
     }
 
-    // ===== G. Changer l'état visuel =====
+    // Reconnaissance vocale : Chrome et Edge l'appellent "webkitSpeechRecognition"
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognitionSupported = Boolean(SpeechRecognitionAPI);
+
+    if (!recognitionSupported) {
+      micBtn.disabled = true;
+      fallback.hidden = false;   // on montre le champ de texte de secours
+      heardText.textContent = "Type your message below.";
+    }
+
+    // ===== G. Lumi parle : état visuel =====
     function setState(isSpeaking, text) {
       lumi.classList.toggle("speaking", isSpeaking);
       wave.classList.toggle("on", isSpeaking);
       listenBtn.disabled = isSpeaking;
       stopBtn.disabled = !isSpeaking;
+      if (recognitionSupported) micBtn.disabled = isSpeaking; // le micro se tait quand Lumi parle
       statusEl.textContent = text;
     }
 
@@ -477,6 +561,99 @@
       window.speechSynthesis.cancel();
       setState(false, "Lumi is resting. Press the golden button to wake her up!");
     }
+
+    // ===== J. Afficher le texte reconnu =====
+    function showHeard(text) {
+      heardText.textContent = text;       // textContent (et pas innerHTML) : plus sûr pour du texte tapé
+      heardText.classList.remove("empty");
+    }
+
+    // ===== K. Microphone : état visuel =====
+    let recognition = null;
+    let isListening = false;
+
+    function setMicState(listening, text) {
+      isListening = listening;
+      micBtn.classList.toggle("listening", listening);
+      micLabel.textContent = listening ? "Stop listening" : "Talk to Lumi";
+      listenBtn.disabled = listening;     // pas de voix de Lumi pendant qu'on écoute
+      statusEl.textContent = text;
+    }
+
+    // ===== L. Microphone : démarrer =====
+    function startListening() {
+      if (!recognitionSupported) return;
+
+      window.speechSynthesis.cancel();    // sécurité : Lumi se tait avant d'écouter
+
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "en-US";         // on écoute de l'anglais américain
+      recognition.interimResults = true;  // montre le texte pendant que l'enfant parle
+      recognition.continuous = false;     // s'arrête tout seul après une phrase
+      recognition.maxAlternatives = 1;
+
+      let hadError = false;
+      let finalText = "";
+
+      recognition.onstart = () => {
+        setMicState(true, "I am listening... Say something in English!");
+      };
+
+      recognition.onresult = (event) => {
+        // On rassemble tous les morceaux reconnus en une seule phrase
+        let sentence = "";
+        for (let i = 0; i < event.results.length; i++) {
+          sentence += event.results[i][0].transcript;
+        }
+        showHeard(sentence);
+        if (event.results[event.results.length - 1].isFinal) finalText = sentence;
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "aborted") return;  // l'enfant a appuyé sur Stop : pas une erreur
+        hadError = true;
+        const messages = {
+          "not-allowed": "I cannot hear you. Please allow the microphone.",
+          "service-not-allowed": "I cannot hear you. Please allow the microphone.",
+          "no-speech": "I did not hear anything. Try again!",
+          "audio-capture": "I cannot find a microphone.",
+          "network": "I need the internet to hear you."
+        };
+        setMicState(false, messages[event.error] || "Oops! Something went wrong. Try again.");
+        console.error("Recognition error:", event.error);
+      };
+
+      recognition.onend = () => {
+        if (hadError) return;             // le message d'erreur reste affiché
+        if (finalText) {
+          setMicState(false, "I heard you! Great job, explorer!");
+        } else {
+          setMicState(false, "I did not catch that. Press the microphone and try again!");
+        }
+      };
+
+      recognition.start();
+    }
+
+    // ===== M. Microphone : arrêter =====
+    function stopListening() {
+      if (recognition) recognition.stop();
+    }
+
+    function toggleMic() {
+      if (isListening) stopListening();
+      else startListening();
+    }
+
+    // ===== N. Champ de texte de secours =====
+    function sendTyped() {
+      const text = typedInput.value.trim();
+      if (!text) return;
+      showHeard(text);
+      statusEl.textContent = "Got your message, explorer!";
+      typedInput.value = "";
+    }
+    typedInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTyped(); });
   </script>
 </body>
 </html>
