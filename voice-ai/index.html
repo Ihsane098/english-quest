@@ -30,6 +30,7 @@
       --cta-text: #4a2c00;
       --stop: #ef6f6c;
       --stop-dark: #b94441;
+      --error: #a63a2f;
       --font-body: "Fredoka", "Trebuchet MS", "Comic Sans MS", sans-serif;
       --font-title: "Lilita One", "Fredoka", "Trebuchet MS", sans-serif;
     }
@@ -126,11 +127,12 @@
 
     /* ===== 5. LUMI (mascotte SVG, remplaçable) ===== */
     .lumi {
+      position: relative;
       width: 190px;
       margin: 0 auto 4px;
       animation: float 3.2s ease-in-out infinite;
     }
-    .lumi svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .lumi svg { width: 100%; height: auto; display: block; overflow: visible; transition: transform 0.4s ease; }
 
     .aura { transform-box: fill-box; transform-origin: center; animation: aura-breathe 3s ease-in-out infinite; }
     .wing { transform-box: fill-box; }
@@ -139,10 +141,33 @@
     .eyes   { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
     .mouth-open { display: none; transform-box: fill-box; transform-origin: center; }
 
+    /* Lumi parle */
     .lumi.speaking .mouth-smile { display: none; }
     .lumi.speaking .mouth-open  { display: block; animation: talk 0.28s ease-in-out infinite alternate; }
     .lumi.speaking .wing-l, .lumi.speaking .wing-r { animation-duration: 0.25s; }
     .lumi.speaking .aura { animation-duration: 0.8s; }
+
+    /* Lumi écoute : elle penche la tête, son aura devient verte, des ondes l'entourent */
+    .lumi.listening svg  { transform: rotate(-5deg) scale(1.04); }
+    .lumi.listening .aura { animation-duration: 1.2s; filter: hue-rotate(70deg) saturate(1.4); }
+    .lumi.listening .wing-l, .lumi.listening .wing-r { animation-duration: 0.5s; }
+
+    .lumi::before, .lumi::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      width: 120px;
+      height: 120px;
+      margin: -60px 0 0 -60px;
+      border: 4px solid rgba(63, 185, 120, 0.75);
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .lumi.listening::before { animation: ripple 1.8s ease-out infinite; }
+    .lumi.listening::after  { animation: ripple 1.8s ease-out 0.9s infinite; }
 
     /* ===== 6. BULLE DE DIALOGUE ET ONDE SONORE ===== */
     .bubble {
@@ -169,13 +194,15 @@
 
     .wave { height: 26px; display: flex; align-items: flex-end; justify-content: center; gap: 5px; margin: 6px 0 10px; }
     .wave span { width: 6px; height: 6px; border-radius: 4px; background: var(--forest-far); transition: height 0.2s; }
-    .wave.on span { background: var(--cta); animation: bars 0.8s ease-in-out infinite; }
-    .wave.on span:nth-child(2) { animation-delay: 0.1s; }
-    .wave.on span:nth-child(3) { animation-delay: 0.25s; }
-    .wave.on span:nth-child(4) { animation-delay: 0.05s; }
-    .wave.on span:nth-child(5) { animation-delay: 0.3s; }
-    .wave.on span:nth-child(6) { animation-delay: 0.15s; }
-    .wave.on span:nth-child(7) { animation-delay: 0.22s; }
+    .wave span:nth-child(2) { animation-delay: 0.1s; }
+    .wave span:nth-child(3) { animation-delay: 0.25s; }
+    .wave span:nth-child(4) { animation-delay: 0.05s; }
+    .wave span:nth-child(5) { animation-delay: 0.3s; }
+    .wave span:nth-child(6) { animation-delay: 0.15s; }
+    .wave span:nth-child(7) { animation-delay: 0.22s; }
+    .wave.on span, .wave.hear span { animation: bars 0.8s ease-in-out infinite; }
+    .wave.on span   { background: var(--cta); }          /* jaune : Lumi parle */
+    .wave.hear span { background: var(--forest-mid); }   /* vert : Lumi écoute */
 
     /* ===== 7. BOUTONS ===== */
     .buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
@@ -228,8 +255,9 @@
       text-transform: uppercase;
       color: var(--forest-mid);
     }
-    #heardText { font-size: 1.15rem; font-weight: 600; color: var(--ink); }
-    #heardText.empty { color: #9aa79f; font-weight: 400; }
+    #heardText { font-size: 1.15rem; font-weight: 600; color: var(--ink); transition: color 0.2s; }
+    #heardText.empty   { color: #9aa79f; font-weight: 400; }
+    #heardText.interim { color: #6f9a85; }   /* texte provisoire pendant que l'enfant parle */
 
     .fallback { margin-top: 16px; text-align: left; font-weight: 600; }
     .fallback[hidden] { display: none; }
@@ -246,7 +274,23 @@
     }
     #sendBtn { background: var(--forest-mid); color: #f2ffe9; box-shadow: 0 6px 0 var(--forest-deep); padding: 10px 18px; }
 
+    /* ===== 7c. MESSAGE D'ÉTAT ===== */
     .status { margin: 20px 0 6px; min-height: 1.6em; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+    .status.error { color: var(--error); }
+    .status.error::before {
+      content: "!";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.3em;
+      height: 1.3em;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--error);
+      color: #fff;
+      font-size: 0.9em;
+      font-weight: 700;
+    }
 
     /* ===== 8. ANIMATIONS ===== */
     @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
@@ -257,6 +301,7 @@
     @keyframes talk { from { transform: scaleY(0.45); } to { transform: scaleY(1.1); } }
     @keyframes bars { 0%,100% { height: 6px; } 50% { height: 24px; } }
     @keyframes mic-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes ripple { 0% { transform: scale(0.7); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
     @keyframes mist-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
     @keyframes drift {
       0%   { transform: translate(0, 0); opacity: 0; }
@@ -429,7 +474,7 @@
       </button>
     </div>
 
-    <!-- Stage 2 : microphone -->
+    <!-- Stage 2 et 3 : microphone -->
     <div class="buttons mic-row">
       <button id="micBtn" onclick="toggleMic()">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>
@@ -456,16 +501,16 @@
 
   <script>
     // ===== A. Éléments de la page =====
-    const lumi      = document.getElementById("lumi");
-    const wave      = document.getElementById("wave");
-    const bubble    = document.getElementById("bubble");
-    const statusEl  = document.getElementById("status");
-    const listenBtn = document.getElementById("listenBtn");
-    const stopBtn   = document.getElementById("stopBtn");
-    const micBtn    = document.getElementById("micBtn");
-    const micLabel  = document.getElementById("micLabel");
-    const heardText = document.getElementById("heardText");
-    const fallback  = document.getElementById("fallback");
+    const lumi       = document.getElementById("lumi");
+    const wave       = document.getElementById("wave");
+    const bubble     = document.getElementById("bubble");
+    const statusEl   = document.getElementById("status");
+    const listenBtn  = document.getElementById("listenBtn");
+    const stopBtn    = document.getElementById("stopBtn");
+    const micBtn     = document.getElementById("micBtn");
+    const micLabel   = document.getElementById("micLabel");
+    const heardText  = document.getElementById("heardText");
+    const fallback   = document.getElementById("fallback");
     const typedInput = document.getElementById("typedInput");
 
     // ===== B. LA VOIX DE LUMI : recopie ici tes 3 réglages =====
@@ -503,8 +548,15 @@
 
     // ===== F. Vérifier ce que le navigateur sait faire =====
     const speechSupported = "speechSynthesis" in window;
+
+    // Message d'état : kind = "error" pour un message en rouge brique, sinon normal
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
     if (!speechSupported) {
-      statusEl.textContent = "Oh no! This browser cannot speak. Please use Google Chrome.";
+      setStatus("Oh no! This browser cannot speak. Please use Google Chrome.", "error");
       listenBtn.disabled = true;
     } else {
       window.speechSynthesis.getVoices(); // "réveille" la liste des voix (Chrome la charge avec un retard)
@@ -527,7 +579,7 @@
       listenBtn.disabled = isSpeaking;
       stopBtn.disabled = !isSpeaking;
       if (recognitionSupported) micBtn.disabled = isSpeaking; // le micro se tait quand Lumi parle
-      statusEl.textContent = text;
+      setStatus(text);
     }
 
     // ===== H. Lumi parle =====
@@ -549,6 +601,7 @@
       message.onerror = (event) => {
         if (event.error === "canceled" || event.error === "interrupted") return;
         setState(false, "Oops! Lumi lost her voice. Try again.");
+        setStatus("Oops! Lumi lost her voice. Try again.", "error");
         console.error("Speech error:", event.error);
       };
 
@@ -563,21 +616,32 @@
     }
 
     // ===== J. Afficher le texte reconnu =====
-    function showHeard(text) {
+    // isFinal = false : texte provisoire (grisé), true : phrase terminée (foncé)
+    function showHeard(text, isFinal) {
       heardText.textContent = text;       // textContent (et pas innerHTML) : plus sûr pour du texte tapé
       heardText.classList.remove("empty");
+      heardText.classList.toggle("interim", isFinal === false);
+    }
+
+    // Remet la boîte "You said" à son message de départ
+    function resetHeard() {
+      heardText.textContent = "Press the green microphone and speak English!";
+      heardText.classList.add("empty");
+      heardText.classList.remove("interim");
     }
 
     // ===== K. Microphone : état visuel =====
     let recognition = null;
     let isListening = false;
 
-    function setMicState(listening, text) {
+    function setMicState(listening, text, kind) {
       isListening = listening;
       micBtn.classList.toggle("listening", listening);
+      lumi.classList.toggle("listening", listening);   // Lumi penche la tête et des ondes l'entourent
+      wave.classList.toggle("hear", listening);        // barre sonore verte
       micLabel.textContent = listening ? "Stop listening" : "Talk to Lumi";
-      listenBtn.disabled = listening;     // pas de voix de Lumi pendant qu'on écoute
-      statusEl.textContent = text;
+      listenBtn.disabled = listening;                  // pas de voix de Lumi pendant qu'on écoute
+      setStatus(text, kind);
     }
 
     // ===== L. Microphone : démarrer =====
@@ -593,9 +657,12 @@
       recognition.maxAlternatives = 1;
 
       let hadError = false;
-      let finalText = "";
+      let lastSentence = "";              // dernière phrase reconnue (provisoire ou finale)
 
       recognition.onstart = () => {
+        heardText.textContent = "...";
+        heardText.classList.add("empty");
+        heardText.classList.remove("interim");
         setMicState(true, "I am listening... Say something in English!");
       };
 
@@ -605,30 +672,34 @@
         for (let i = 0; i < event.results.length; i++) {
           sentence += event.results[i][0].transcript;
         }
-        showHeard(sentence);
-        if (event.results[event.results.length - 1].isFinal) finalText = sentence;
+        lastSentence = sentence;
+        const isFinal = event.results[event.results.length - 1].isFinal;
+        showHeard(sentence, isFinal);
       };
 
       recognition.onerror = (event) => {
         if (event.error === "aborted") return;  // l'enfant a appuyé sur Stop : pas une erreur
         hadError = true;
         const messages = {
-          "not-allowed": "I cannot hear you. Please allow the microphone.",
-          "service-not-allowed": "I cannot hear you. Please allow the microphone.",
+          "not-allowed": "I cannot hear you. Ask a grown-up to allow the microphone.",
+          "service-not-allowed": "I cannot hear you. Ask a grown-up to allow the microphone.",
           "no-speech": "I did not hear anything. Try again!",
           "audio-capture": "I cannot find a microphone.",
           "network": "I need the internet to hear you."
         };
-        setMicState(false, messages[event.error] || "Oops! Something went wrong. Try again.");
+        if (!lastSentence) resetHeard();    // rien d'entendu : on remet le message de départ
+        setMicState(false, messages[event.error] || "Oops! Something went wrong. Try again.", "error");
         console.error("Recognition error:", event.error);
       };
 
       recognition.onend = () => {
         if (hadError) return;             // le message d'erreur reste affiché
-        if (finalText) {
+        if (lastSentence) {
+          showHeard(lastSentence, true);  // la phrase est terminée : texte foncé
           setMicState(false, "I heard you! Great job, explorer!");
         } else {
-          setMicState(false, "I did not catch that. Press the microphone and try again!");
+          resetHeard();                   // rien reconnu : on remet le message de départ
+          setMicState(false, "I did not catch that. Press the microphone and try again!", "error");
         }
       };
 
@@ -649,8 +720,8 @@
     function sendTyped() {
       const text = typedInput.value.trim();
       if (!text) return;
-      showHeard(text);
-      statusEl.textContent = "Got your message, explorer!";
+      showHeard(text, true);
+      setStatus("Got your message, explorer!");
       typedInput.value = "";
     }
     typedInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTyped(); });
