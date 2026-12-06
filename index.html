@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CurioFun — Interactive English Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <header class="cf-header">
+    <button id="brand-home-btn" class="cf-brand-btn" type="button">
+      <span class="cf-compass">🧭</span>
+      <span class="cf-brand-name">Curio<span>Fun</span></span>
+    </button>
+
+    <div class="cf-header-controls">
+      <label class="cf-lang-selector" for="helper-lang-select">
+        <span>🌐 Help Lang:</span>
+        <select id="helper-lang-select">
+          <option value="fr">Français</option>
+          <option value="ar">العربية</option>
+          <option value="es">Español</option>
+          <option value="en">English Only</option>
+        </select>
+      </label>
+
+      <div id="level-badge-chip" class="cf-level-chip" title="Current adapted English level">
+        <span id="level-badge-icon" class="bounce-mini">🌱</span>
+        <strong id="level-badge-label">Starter (A1)</strong>
+      </div>
+    </div>
+
+    <div class="cf-hud">
+      <div class="cf-pill streak">🔥 <span id="hud-streak">3d</span></div>
+      <div class="cf-pill xp">⚡ <span id="hud-xp">80</span> XP</div>
+      <div class="cf-pill gems">💎 <span id="hud-gems">1</span></div>
+    </div>
+  </header>
+
+  <div class="cf-body">
+    <aside class="cf-sidebar">
+      <button class="cf-nav-btn active" data-page="accueil" type="button">
+        <span>🏠</span>
+        <span data-i18n="nav_home">Home</span>
+      </button>
+
+      <button class="cf-nav-btn" data-page="test" type="button">
+        <span>📝</span>
+        <span data-i18n="nav_test">Level Test</span>
+      </button>
+
+      <button class="cf-nav-btn" data-page="aventure" type="button">
+        <span>🗺️</span>
+        <span data-i18n="nav_adventure">Adventure</span>
+      </button>
+
+      <button class="cf-nav-btn" data-page="defis" type="button">
+        <span>🎯</span>
+        <span data-i18n="nav_drills">Quick Drills</span>
+      </button>
+
+      <button class="cf-nav-btn" data-page="trophees" type="button">
+        <span>🏆</span>
+        <span data-i18n="nav_trophies">Trophies</span>
+      </button>
+
+      <button class="cf-nav-btn" data-page="style" type="button">
+        <span>🎨</span>
+        <span data-i18n="nav_style">Style Studio</span>
+      </button>
+
+      <div class="cf-sidebar-mascot">
+        <div id="sidebar-fox-container"></div>
+        <p id="banner-notice" class="cf-notice">
+          Pick your help language above, take the Level Test, and start exploring!
+        </p>
+      </div>
+    </aside>
+
+    <main id="page-container" class="cf-page-area"></main>
+  </div>
+
+  <!-- TOAST ENCOURAGEMENT ("BRAVO !") -->
+  <div id="praise-toast" class="praise-toast hidden" role="status" aria-live="polite">
+    <span id="praise-emoji" class="praise-emoji">🌟</span>
+    <div>
+      <strong id="praise-title">Bravo !</strong>
+      <p id="praise-sub">+50 XP &amp; +1 Gem!</p>
+    </div>
+  </div>
+
+  <!-- MODALE DE DÉFI EN ANGLAIS + AIDE TRADUCTION -->
+  <div id="challenge-modal" class="cf-modal-backdrop hidden">
+    <div class="cf-modal-box">
+      <button id="close-modal-btn" class="cf-modal-close" type="button">✕</button>
+      <div class="modal-top-bar">
+        <span id="modal-pill" class="cf-modal-pill">Quest</span>
+        <button id="modal-translate-btn" class="btn-translate-chip" type="button">
+          🌐 Translate Clues
+        </button>
+      </div>
+      <h2 id="modal-prompt">Question</h2>
+      <p id="modal-helper-hint" class="modal-helper-hint hidden"></p>
+      <div id="modal-options" class="cf-modal-options"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
