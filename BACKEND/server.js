@@ -3,6 +3,8 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+const authRoutes = require("./routes/auth.routes");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -17,7 +19,12 @@ app.get("/api/test", (req, res) => {
   });
 });
 
+// Routes d'authentification
+app.use("/auth", authRoutes);
+
 // Demarrage du serveur
 app.listen(PORT, () => {
-  console.log(`Serveur demarre sur http://localhost:${PORT}`);
+  console.log(
+    `Serveur demarre sur http://localhost:${PORT}`
+  );
 });
