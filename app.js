@@ -1465,6 +1465,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // ==========================================
 
 // Recevoir et vérifier la réponse orale
+window.lumiHasActiveChallenge = function() {
+    return Boolean(state.activeChallenge);
+};
+
 window.lumiHandleVoiceAnswer = function(transcript) {
     const ch = state.activeChallenge;
 
