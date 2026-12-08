@@ -9,6 +9,8 @@ const pool=require('../config/db');
 const P=require('../models/parent.model'), C=require('../models/child.model');
 const G=require('../models/progress.model'), R=require('../models/reward.model');
 const key=()=>randomUUID();
+// Hash bcrypt d'un PIN fictif, réservé aux tests ; aucun vrai identifiant.
+const pinHash='$2b$10$/fheGBFSTHifNBKXXemKXewKf9zyG4mmSLt.nTbxdTuBY54b/UDM6';
 test('CurioFun : intégration MySQL',async t=>{
  const parentIds=[],childIds=[];
  try {
@@ -19,23 +21,40 @@ test('CurioFun : intégration MySQL',async t=>{
   assert.equal(Number(idx.n),1);
   const email=key()+'@example.invalid';
   // Hash factice, jamais utilisé pour une authentification.
-  const a=await P.createParent({email,passwordHash:'!test-only-disabled!'}); parentIds.push(a.id);
-  const b=await P.createParent({email:key()+'@example.invalid',passwordHash:'!test-only-disabled!'}); parentIds.push(b.id);
+  const a=await P.createParent({name:'Parent test A',email,passwordHash:'!test-only-disabled!'}); parentIds.push(a.id);
+  const b=await P.createParent({name:'Parent test B',email:key()+'@example.invalid',passwordHash:'!test-only-disabled!'}); parentIds.push(b.id);
   await t.test('Email unique, hash non exposé',async()=>{
+   assert.equal(a.name,'Parent test A');
    assert.equal(a.passwordHash,undefined);
+   assert.equal((await P.findParentById(a.id)).name,a.name);
+   assert.equal((await P.findParentByEmail(email)).passwordHash,'!test-only-disabled!');
+   await assert.rejects(P.createParent({email:key()+'@example.invalid',passwordHash:'!test-only-disabled!'}),{code:'VALIDATION'});
    assert.equal((await P.findParentByEmail(email.toUpperCase())).id,a.id);
-   await assert.rejects(P.createParent({email,passwordHash:'!test-only-disabled!'}),{code:'DUPLICATE'});
+   await assert.rejects(P.createParent({name:'Parent test A',email,passwordHash:'!test-only-disabled!'}),{code:'DUPLICATE'});
   });
-  const c=await C.createChild({parentId:a.id,nickname:'Demo',schoolYear:5}); childIds.push(c.id);
+  const c=await C.createChild({parentId:a.id,nickname:'Demo-'+key(),schoolYear:5,pinHash}); childIds.push(c.id);
   const ctx={childId:c.id,parentId:a.id};
   await t.test('Clés étrangères et isolation parent-enfant',async()=>{
-   await assert.rejects(pool.execute('INSERT INTO children(parent_id,nickname,school_year) VALUES (0,?,5)',['Orphan']),{code:'ER_NO_REFERENCED_ROW_2'});
+   await assert.rejects(pool.execute('INSERT INTO children(parent_id,nickname,school_year,pin_hash) VALUES (0,?,5,?)',['Orphan-'+key(),pinHash]),{code:'ER_NO_REFERENCED_ROW_2'});
    assert.equal(await C.findChildByIdAndParent(c.id,b.id),null);
    assert.equal((await C.listChildrenByParent(b.id)).length,0);
    await assert.rejects(C.updateChild({childId:c.id,parentId:b.id,nickname:'Interdit'}),{code:'NOT_FOUND'});
    assert.equal((await C.updateChild({...ctx,helperLanguage:'ar'})).helperLanguage,'ar');
    await assert.rejects(G.getProgress(c.id,b.id),{code:'NOT_FOUND'});
    await assert.rejects(R.awardReward({childId:c.id,parentId:b.id,rewardId:'first-quest'}),{code:'NOT_FOUND'});
+  });
+  await t.test('PIN bcrypt, pseudonyme unique et hash réservé à l’authentification',async()=>{
+   assert.equal(c.pinHash,undefined);
+   const auth=await C.findChildByNickname(c.nickname.toUpperCase());
+   assert.equal(auth.id,c.id); assert.equal(auth.pinHash,pinHash);
+   assert.equal(await C.findChildByNickname('absent-'+key()),null);
+   assert.equal((await C.findChildByIdAndParent(c.id,a.id)).pinHash,undefined);
+   assert.equal((await C.listChildrenByParent(a.id))[0].pinHash,undefined);
+   await assert.rejects(C.createChild({parentId:b.id,nickname:'bad-'+key(),schoolYear:5,pinHash:'1234'}),{code:'VALIDATION'});
+   await assert.rejects(C.createChild({parentId:b.id,nickname:c.nickname.toUpperCase(),schoolYear:5,pinHash}).then(row=>{childIds.push(row.id);return row;}),{code:'DUPLICATE'});
+   const d=await C.createChild({parentId:b.id,nickname:'Demo-'+key(),schoolYear:5,pinHash}); childIds.push(d.id);
+   await assert.rejects(C.updateChild({childId:d.id,parentId:b.id,nickname:c.nickname}),{code:'DUPLICATE'});
+   assert.equal((await C.findChildByIdAndParent(d.id,b.id)).nickname,d.nickname);
   });
   const attemptKey=key();
   const stats={englishLevel:'Apprenti',lumiLevel:1,stars:3,xp:50,gems:1,streak:1,expectedVersion:0};
@@ -64,6 +83,15 @@ test('CurioFun : intégration MySQL',async t=>{
    assert.equal((await G.getProgress(c.id,a.id))[0].score,75);
    assert.equal((await G.getStats(c.id,a.id)).xp,50);
    assert.equal((await G.listAttempts(c.id,a.id)).length,1);
+  });
+  await t.test('Niveau anglais indépendant, autorisation et contrôle de version',async()=>{
+   const before=await G.getStats(c.id,a.id);
+   await assert.rejects(G.updateEnglishLevel({childId:c.id,parentId:b.id,englishLevel:'A1'}),{code:'NOT_FOUND'});
+   await assert.rejects(G.updateEnglishLevel({...ctx,englishLevel:''}),{code:'VALIDATION'});
+   const updated=await G.updateEnglishLevel({...ctx,englishLevel:'A1'});
+   assert.deepEqual(updated,{...before,englishLevel:'A1',version:before.version+1});
+   assert.deepEqual(await G.getStats(c.id,a.id),updated);
+   await assert.rejects(G.saveStats({...ctx,...stats,expectedVersion:before.version}),{code:'CONFLICT'});
   });
   await t.test('Persistance après démarrage d’un autre processus Node',()=>{
    const model=require.resolve('../models/progress.model'); const db=require.resolve('../config/db');

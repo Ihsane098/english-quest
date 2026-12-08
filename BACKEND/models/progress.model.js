@@ -39,6 +39,18 @@ async function saveStats({childId,parentId,...stats}) {
     return row;
   });
 }
+// Mise à jour ciblée après le test de niveau (Grok AI, résultat validé par Doha).
+// Incrémente la version pour empêcher un ancien saveStats d'écraser le nouveau niveau.
+async function updateEnglishLevel({childId,parentId,englishLevel}) {
+  englishLevel = str(englishLevel,'englishLevel',40);
+  return transaction(async conn => {
+    await requireOwner(conn,childId,parentId,true);
+    const [r] = await conn.execute('UPDATE child_stats SET english_level=?,version=version+1 WHERE child_id=?',[englishLevel,childId]);
+    if (r.affectedRows!==1) fail('NOT_FOUND','Statistiques enfant introuvables');
+    const [[row]] = await conn.execute(`SELECT ${statsFields} FROM child_stats s WHERE s.child_id=?`,[childId]);
+    return row;
+  });
+}
 // Sauvegarde atomique : tentative + progression + statistiques/récompenses facultatives.
 // Le service décide du score, du statut et des règles de déblocage. Aucun calcul ici.
 async function saveProgress({childId,parentId,activityId,attemptKey,score,status,stats,rewardIds=[]}) {
@@ -88,4 +100,4 @@ async function listPresence(childId,parentId) {
   const [rows]=await pool.execute('SELECT d.activity_date AS date FROM daily_presence d JOIN children c ON c.id=d.child_id WHERE c.id=? AND c.parent_id=? ORDER BY d.activity_date DESC',[childId,parentId]);
   return rows.map(r=>r.date);
 }
-module.exports={getProgress,listAttempts,listActivities,getStats,saveStats,saveProgress,markPresence,listPresence};
+module.exports={getProgress,listAttempts,listActivities,getStats,saveStats,updateEnglishLevel,saveProgress,markPresence,listPresence};

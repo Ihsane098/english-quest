@@ -18,6 +18,13 @@ function uint(value, name, min = 0) {
   if (!Number.isInteger(value) || value < min || value > 4294967295) fail('VALIDATION', name + ' invalide');
   return value;
 }
+// Vérification de format uniquement : le service d'authentification calcule le hash bcrypt.
+function bcryptHash(value, name) {
+  if (typeof value !== 'string' || value.length !== 60 || !/^\$2[ab]\$(0[4-9]|[12][0-9]|3[01])\$[./A-Za-z0-9]{53}$/.test(value)) {
+    fail('VALIDATION', name + ' doit être un hash bcrypt');
+  }
+  return value;
+}
 async function transaction(work) {
   const conn = await pool.getConnection();
   try { await conn.beginTransaction(); const result = await work(conn); await conn.commit(); return result; }
@@ -31,4 +38,4 @@ async function requireOwner(conn, childId, parentId, lock = false) {
   const [rows] = await conn.execute(sql, [childId, parentId]);
   if (!rows.length) fail('NOT_FOUND', 'Profil enfant introuvable');
 }
-module.exports = { fail, id, str, slug, uint, transaction, requireOwner };
+module.exports = { fail, id, str, slug, uint, bcryptHash, transaction, requireOwner };

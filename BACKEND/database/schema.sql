@@ -3,6 +3,7 @@ CREATE DATABASE IF NOT EXISTS curiofun CHARACTER SET utf8mb4 COLLATE utf8mb4_090
 USE curiofun;
 CREATE TABLE IF NOT EXISTS parents (
  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(80) NOT NULL,
  email VARCHAR(254) NOT NULL UNIQUE,
  password_hash VARCHAR(255) NOT NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -11,10 +12,12 @@ CREATE TABLE IF NOT EXISTS children (
  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  parent_id INT UNSIGNED NOT NULL,
  nickname VARCHAR(60) NOT NULL,
+ pin_hash VARCHAR(255) NOT NULL,
  school_year TINYINT UNSIGNED NOT NULL CHECK (school_year BETWEEN 4 AND 6),
  avatar VARCHAR(80) NOT NULL DEFAULT 'lumi',
  helper_language ENUM('fr','ar','es','en') NOT NULL DEFAULT 'fr',
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_children_nickname (nickname),
  INDEX idx_children_parent (parent_id),
  CONSTRAINT fk_children_parent FOREIGN KEY(parent_id) REFERENCES parents(id)
 ) ENGINE=InnoDB;

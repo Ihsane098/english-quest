@@ -4,7 +4,7 @@
 
 Node.js 22+, CommonJS, mysql2, MySQL 8.0.16+ (pas MariaDB), backend Express existant.
 Le PDF indique 5e/6e primaire, le message indique 4e/5e : school_year accepte 4, 5, 6 jusqu'à validation.
-Les modèles supposent que le parent possède un compte email/hash et sélectionne un profil enfant ; pas de compte enfant autonome ni de sessions persistantes avant décision de Doha. Pas de stockage des conversations ou de la voix de mineurs.
+Les parents se connectent par email et mot de passe ; les enfants par pseudonyme globalement unique et PIN bcrypt. Doha gère les sessions, la vérification bcrypt et les autorisations. Pas de stockage des conversations ou de la voix de mineurs.
 Le prototype front-end.html utilise localStorage et les clés placement/forest/castle/village/final, ainsi qu'un défi vocal. index.html affiche XP, gemmes, streak, langue et niveau, mais son app.js n'a pas été fourni. Le guide décrit Désert/Forêt/Ville : désert et ville sont des entrées inactives de démonstration, non des mondes validés. Le catalogue des activités réelles de la seconde version reste à transmettre. Le CSS et les fichiers HTML ne sont pas modifiés.
 Le score SQL est un pourcentage 0–100 ; le statut est déterminé par Doha. La table progress représente le dernier état fourni par le service ; si un niveau terminé doit rester terminé après un nouvel échec, le service doit conserver le statut completed (ou faire valider une règle distincte pour attempts et progress). Les seuils, XP, déblocages, gemmes et streak restent dans les services. Les trophées sont non répétables ; les monnaies sont des compteurs. L'avatar est un identifiant d'apparence, pas une URL libre à afficher sans validation. Pas de reset destructif ni de suppression de compte implémentée sans règle de conservation validée.
 
@@ -28,8 +28,8 @@ erDiagram
 
 | Table | Clés et champs | Rôle |
 |---|---|---|
-| parents | id INT PK, email VARCHAR(254) unique, password_hash VARCHAR(255), created_at TIMESTAMP | Compte parent |
-| children | id INT PK, parent_id FK, nickname VARCHAR(60), school_year TINYINT, avatar VARCHAR(80), helper_language ENUM, created_at | Profil enfant et préférences |
+| parents | id INT PK, name VARCHAR(80) NOT NULL, email VARCHAR(254) unique, password_hash VARCHAR(255), created_at TIMESTAMP | Compte parent |
+| children | id INT PK, parent_id FK, nickname VARCHAR(60) unique, pin_hash VARCHAR(255) NOT NULL, school_year TINYINT, avatar VARCHAR(80), helper_language ENUM, created_at | Profil enfant et préférences |
 | worlds | id VARCHAR(64) PK, title VARCHAR(120), sort_order SMALLINT, active BOOL | Catalogue des mondes |
 | activities | id VARCHAR(64) PK, world_id FK nullable, title, kind ENUM, question_count SMALLINT nullable, active BOOL | Références stables des activités |
 | progress | child_id + activity_id PK/FK, score DECIMAL(5,2), status ENUM, updated_at | Dernier état par activité |
@@ -74,7 +74,7 @@ Si mysql2 manque : après accord de Doha, `npm install mysql2`. Ne pas écraser 
 
 1. Démarrer MySQL Server. Workbench est seulement son client. Créer une connexion Standard TCP/IP vers 127.0.0.1:3306 avec un compte administrateur local et cliquer Test Connection.
 2. File > Open SQL Script > BACKEND/database/schema.sql. Vérifier la cible, exécuter tout le script (éclair sans sélection). Rafraîchir SCHEMAS.
-3. Exécuter `database/migrations/001_presence_date_index.sql`, puis `database/seed.sql` dans le même ordre. Le seed est rejouable sans écraser les entrées existantes. Les migrations s'appliquent dans l'ordre numérique ; le schéma initial seul ne met pas à jour une ancienne base. La migration 001 ajoute un index non destructif et ne fait rien s'il existe. Noter la migration appliquée dans le journal de l'équipe ; ne pas utiliser le schéma comme migration d'une base déjà différente.
+3. Exécuter `database/migrations/001_presence_date_index.sql`, puis `database/migrations/002_authentication.sql` et `database/seed.sql` dans le même ordre. Le seed est rejouable sans écraser les entrées existantes. Les migrations s'appliquent dans l'ordre numérique ; le schéma initial seul ne met pas à jour une ancienne base. La migration 001 ajoute un index non destructif et ne fait rien s'il existe. La migration 002 ajoute les champs d'authentification et l'unicité du pseudonyme ; voir la procédure ci-dessous. Noter la migration appliquée dans le journal de l'équipe ; ne pas utiliser le schéma comme migration d'une base déjà différente.
 4. Vérifier avec les requêtes :
 
 ```sql
@@ -101,6 +101,20 @@ test-setup.local.sql
 
 Ne jamais publier la base, les mots de passe, ni ouvrir MySQL sur Internet.
 
+### Mise à niveau 002 sur une installation existante
+
+Arrêter le backend, sauvegarder les deux bases et exécuter `database/migrations/002_authentication.sql` en tant qu'administrateur dans Workbench sur curiofun. Le script est réexécutable ; les ALTER TABLE MySQL ne sont pas une transaction unique. Aucun effacement de données. Si des comptes existent sans nom/PIN bcrypt ou des pseudonymes en doublon, la migration s'arrête après l'ajout des colonnes nullables. Ne pas démarrer l'application avant la fin de la migration. Identifier les comptes à compléter sans afficher les secrets :
+
+```sql
+SELECT id FROM parents WHERE name IS NULL OR TRIM(name)='';
+SELECT id, parent_id FROM children WHERE pin_hash IS NULL OR CHAR_LENGTH(pin_hash)<>60 OR NOT REGEXP_LIKE(pin_hash, '^[$]2[ab][$](0[4-9]|[12][0-9]|3[01])[$][./A-Za-z0-9]{53}$','c');
+SELECT nickname, COUNT(*) AS n FROM children GROUP BY nickname HAVING COUNT(*)>1;
+```
+
+Compléter les noms réels, faire définir/réinitialiser les PIN par les propriétaires via le service qui produit un hash bcrypt, et résoudre les doublons avec les propriétaires avant de relancer le script. Ne pas inventer de PIN partagé ni stocker un PIN en clair. Le pseudonyme est globalement unique selon la collation de la table (par défaut insensible à la casse et aux accents).
+
+Pour curiofun_test, retirer uniquement l'ancien fichier généré `database/test-setup.local.sql` s'il existe, relancer `node database/prepare-test-sql.js` depuis BACKEND, puis exécuter le nouveau fichier dans Workbench. Il inclut les migrations 001 et 002 et ne cible que curiofun_test. Ne pas supprimer les bases. Vérifier les colonnes et l'index UNIQUE via `SHOW CREATE TABLE parents;` et `SHOW CREATE TABLE children;` dans chaque base.
+
 ## 6. Vérifier la connexion Node
 
 Depuis BACKEND :
@@ -113,14 +127,15 @@ Résultat attendu : true. En cas de ECONNREFUSED, vérifier le serveur et le por
 
 ## 7. Contrats à transmettre à Doha
 
-Tous les retours JavaScript utilisent camelCase. Les paramètres numériques doivent être des nombres entiers (convertir et valider les paramètres Express). Les erreurs `VALIDATION`, `NOT_FOUND`, `DUPLICATE`, `CONFLICT` sont à traduire en HTTP 400/404/409/409 ; les erreurs SQL inattendues en 500 sans détail interne exposé. `parentId` vient de la session/token vérifié, jamais de req.body. Le hash est calculé par Doha avant createParent ; le modèle ne peut pas vérifier que la chaîne est réellement un hash. Ne jamais exposer le résultat de findParentByEmail directement au frontend.
+Tous les retours JavaScript utilisent camelCase. Les paramètres numériques doivent être des nombres entiers (convertir et valider les paramètres Express). Les erreurs `VALIDATION`, `NOT_FOUND`, `DUPLICATE`, `CONFLICT` sont à traduire en HTTP 400/404/409/409 ; les erreurs SQL inattendues en 500 sans détail interne exposé. `parentId` vient de la session/token vérifié, jamais de req.body. Les hashes du mot de passe et du PIN sont calculés par Doha avant createParent/createChild. Le modèle enfant vérifie uniquement le format bcrypt $2a$/$2b$, pas le secret. Ne jamais exposer les résultats de findParentByEmail ou findChildByNickname directement au frontend. Doha doit utiliser bcrypt.compare, limiter les tentatives de connexion (PIN de faible entropie), renvoyer un message générique en cas d’échec et vérifier les sessions/jetons avant chaque accès. Les fonctions ci-dessous ne constituent pas une API d’authentification complète.
 
 | Fonction | Retour |
 |---|---|
-| parent.createParent({email,passwordHash}) | profil parent sans hash |
+| parent.createParent({name,email,passwordHash}) | profil parent sans hash |
 | parent.findParentByEmail(email) | parent + hash ou null (interne auth) |
 | parent.findParentById(parentId) | parent sans hash ou null |
-| child.createChild({parentId,nickname,schoolYear,avatar?,helperLanguage?}) | profil + stats initialisées |
+| child.createChild({parentId,nickname,schoolYear,pinHash,avatar?,helperLanguage?}) | profil sans PIN/hash + stats initialisées |
+| child.findChildByNickname(nickname) | profil + pinHash ou null (interne auth) |
 | child.findChildByIdAndParent(childId,parentId) | profil ou null |
 | child.listChildrenByParent(parentId) | tableau |
 | child.updateChild({childId,parentId,nickname?,schoolYear?,avatar?,helperLanguage?}) | profil modifié |
@@ -128,6 +143,7 @@ Tous les retours JavaScript utilisent camelCase. Les paramètres numériques doi
 | progress.getProgress(childId,parentId) | états par activité |
 | progress.listAttempts(childId,parentId) | historique |
 | progress.getStats(childId,parentId) | niveau, compteurs, version |
+| progress.updateEnglishLevel({childId,parentId,englishLevel}) | stats avec niveau actualisé, version incrémentée |
 | progress.saveStats({childId,parentId,englishLevel,lumiLevel,stars,xp,gems,streak,expectedVersion}) | stats actualisées |
 | progress.saveProgress({childId,parentId,activityId,attemptKey,score,status,stats?,rewardIds?}) | résultat et duplicate |
 | progress.markPresence({childId,parentId,date}) | date enregistrée |
@@ -152,6 +168,8 @@ async function persistVerifiedResult(parentId, childId, result) {
 }
 ```
 
+Après le test de niveau, Doha valide la réponse Grok AI (niveau autorisé, longueur maximale 40 caractères) et appelle updateEnglishLevel avec le parent authentifié ou l’identité enfant vérifiée. Cette fonction ne change ni XP, ni étoiles, ni gemmes, ni streak, ni lumiLevel. Relire les stats avant une sauvegarde ultérieure : la version augmente. Le modèle ne fait aucun appel Grok AI.
+
 Le champ stats, s'il est fourni, contient TOUS les compteurs, le niveau et expectedVersion lu avant le calcul. Sur CONFLICT, relire et recalculer. Une tentative déjà enregistrée avec les mêmes score/statut/activité renvoie duplicate:true sans réattribuer les compteurs (les stats/rewardIds du retry ne sont pas réappliqués). Les valeurs doivent être validées côté serveur ; ne jamais croire les scores/XP envoyés par un navigateur. Une récompense inconnue annule l'opération complète. La présence peut être enregistrée séparément et dédupliquée ; sa date doit venir du serveur selon le fuseau choisi. Les règles de déblocage et la présence ne sont pas confondues.
 
 ### Correspondance frontend
@@ -171,7 +189,7 @@ La base de test est indépendante. Définir explicitement DB_NAME et DB_USER ava
 node --env-file=.env.test --test tests/database.test.js
 ```
 
-Si des variables DB sont déjà exportées dans le terminal, les retirer ou vérifier qu'elles pointent vers le compte de test : les variables existantes ont priorité sur les fichiers env. Le test refuse une base ou un utilisateur différent. Vérifier que le catalogue et la migration sont installés. Les tests vérifient la connexion, l'index de migration, les emails uniques, les FK, l'isolation entre parents, les scores invalides, les références manquantes, la concurrence, les récompenses et présences uniques, le rollback et la persistance via un second processus Node. Nettoyage uniquement des IDs fictifs créés par le test. Résultat attendu : zéro échec. Les tests API et les tests sur l'interface sont à réaliser avec Doha.
+Si des variables DB sont déjà exportées dans le terminal, les retirer ou vérifier qu'elles pointent vers le compte de test : les variables existantes ont priorité sur les fichiers env. Le test refuse une base ou un utilisateur différent. Vérifier que le catalogue et la migration sont installés. Les tests vérifient la connexion, l'index de migration, les emails uniques, les FK, l'isolation entre parents, les scores invalides, les références manquantes, la concurrence, les récompenses et présences uniques, le rollback et la persistance via un second processus Node. Nettoyage uniquement des IDs fictifs créés par le test. La version 002 ajoute les assertions sur le nom, le PIN bcrypt, l’unicité globale du pseudonyme, l’absence de hash dans les profils publics et la mise à jour isolée du niveau. Résultat attendu : 9 tests, zéro échec ; à vérifier sur MySQL après la migration. Les tests API et les tests sur l'interface sont à réaliser avec Doha.
 
 ## 9. Publier et synchroniser
 
@@ -202,7 +220,7 @@ Doha : sur sa branche, avec ses modifications sauvegardées, `git fetch origin`,
 - [ ] Faire les tests API/frontend avec Doha ; vérifier qu'un parent ne voit pas les enfants d'un autre.
 - [ ] Créer la PR et demander une revue.
 
-Etat de livraison : code proposé, vérification syntaxique locale prévue ; tests MySQL à exécuter sur votre machine. Aucun accès au dépôt distant ni au backend Express réel fourni.
+État de livraison : couche de données implémentée et validée localement avec 7 tests d'intégration MySQL réussis sur 7. L'intégration avec les API de Doha et le frontend reste à valider.
 ## Authentification MySQL avec caching_sha2_password
 
 Pour les versions de mysql2 nécessitant une clé publique RSA de confiance, récupérer la clé publique du serveur MySQL local depuis le dossier BACKEND :
