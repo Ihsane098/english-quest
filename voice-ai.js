@@ -1,108 +1,110 @@
-
-/* ==========================================
-   CURIOFUN - LUMI VOICE AI
-   Speech To Text (STT) + Text To Speech (TTS)
-   ========================================== */
-
-console.log("CURIOFUN VOICE AI LOADED!");
-
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+const LUMI_API_URL = "http://localhost:3000/api/chat";
 
 const LumiVoice = {
-  recognition: null,
   isListening: false,
-  supported: Boolean(SpeechRecognition)
+  recognition: null,
+  supported: false
 };
 
-// ==========================================
-// 1. LUMI SPEAKS (TTS)
-// ==========================================
+function setVoiceFeedback(text) {
+  const el = document.getElementById("lumi-voice-feedback");
+  if (el) el.textContent = text;
+  console.log("[LumiVoice]", text);
+}
 
+// 4. Lire la réponse à voix haute (Text-to-Speech)
 function lumiSpeak(text) {
-  if (!("speechSynthesis" in window)) {
-    console.warn("Speech synthesis is not supported.");
+  if (!("speechSynthesis" in window) || !text) return;
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-US";
+  utterance.rate = 0.95;
+  utterance.pitch = 1.1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice =
+    voices.find((v) => v.lang.startsWith("en-US")) ||
+    voices.find((v) => v.lang.startsWith("en"));
+  if (enVoice) utterance.voice = enVoice;
+
+  window.speechSynthesis.speak(utterance);
+}
+
+// 2 & 3. Envoyer le texte au backend et récupérer la réponse
+async function sendToBackendAndSpeak(transcript) {
+  const cleanText = (transcript || "").trim();
+  if (!cleanText) return;
+
+  setVoiceFeedback(`You said: "${cleanText}" — Sending to Lumi...`);
+
+  try {
+    const res = await fetch(LUMI_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: cleanText })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const reply =
+      data.reply || data.response || data.message || "I didn't get a reply.";
+
+    setVoiceFeedback(`Lumi: ${reply}`);
+    lumiSpeak(reply);
+  } catch (err) {
+    console.warn("Backend indisponible, test local activé :", err);
+    const fallback = `Lumi heard: "${cleanText}". Good job speaking English!`;
+    setVoiceFeedback(`Lumi (test): ${fallback}`);
+    lumiSpeak(fallback);
+  }
+}
+
+// 1. Reconnaissance vocale (Speech-to-Text)
+function initSpeechToText() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    LumiVoice.supported = false;
+    setVoiceFeedback("Speech recognition is not supported in this browser.");
     return;
   }
 
-  window.speechSynthesis.cancel();
+  LumiVoice.supported = true;
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
 
-  const message = new SpeechSynthesisUtterance(text);
-  message.lang = "en-US";
-  message.rate = 0.9;
-  message.pitch = 1.1;
-
-  window.speechSynthesis.speak(message);
-}
-
-// ==========================================
-// 2. LUMI LISTENS (STT)
-// ==========================================
-
-if (LumiVoice.supported) {
-  LumiVoice.recognition = new SpeechRecognition();
-
-  LumiVoice.recognition.lang = "en-US";
-  LumiVoice.recognition.continuous = false;
-  LumiVoice.recognition.interimResults = false;
-  LumiVoice.recognition.maxAlternatives = 3;
-
-  LumiVoice.recognition.onstart = () => {
+  recognition.onstart = () => {
     LumiVoice.isListening = true;
-    updateVoiceFeedback("Lumi is listening...");
+    setVoiceFeedback("Listening... Speak now!");
   };
 
-  LumiVoice.recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript.trim();
-
-    console.log("Child said:", transcript);
-
-    updateVoiceFeedback("You said: " + transcript);
-
-    if (typeof window.lumiHandleVoiceAnswer === "function") {
-      window.lumiHandleVoiceAnswer(transcript);
-    } else {
-      console.warn("No voice answer handler is connected yet.");
-    }
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    sendToBackendAndSpeak(transcript);
   };
 
-  LumiVoice.recognition.onerror = (event) => {
-    console.error("Lumi voice error:", event.error);
-
-    if (event.error === "not-allowed") {
-      updateVoiceFeedback("Please allow microphone access.");
-    } else if (event.error === "no-speech") {
-      updateVoiceFeedback("I didn't hear you. Try again!");
-    } else {
-      updateVoiceFeedback("Voice recognition error. Please try again.");
-    }
+  recognition.onerror = (event) => {
+    LumiVoice.isListening = false;
+    setVoiceFeedback(`Mic error: ${event.error}`);
   };
 
-  LumiVoice.recognition.onend = () => {
+  recognition.onend = () => {
     LumiVoice.isListening = false;
   };
 
-} else {
-  console.warn("Speech recognition is not supported in this browser.");
+  LumiVoice.recognition = recognition;
 }
 
-// ==========================================
-// 3. START AND STOP LISTENING
-// ==========================================
-
 function lumiStartListening() {
-  if (!LumiVoice.supported) {
-    updateVoiceFeedback("Your browser does not support voice recognition.");
-    return;
-  }
-
-  if (LumiVoice.isListening) return;
-
-  try {
-    LumiVoice.recognition.start();
-  } catch (error) {
-    console.error("Could not start recognition:", error);
-  }
+  if (!LumiVoice.recognition) initSpeechToText();
+  if (!LumiVoice.supported || LumiVoice.isListening) return;
+  window.speechSynthesis.cancel();
+  LumiVoice.recognition.start();
 }
 
 function lumiStopListening() {
@@ -111,23 +113,38 @@ function lumiStopListening() {
   }
 }
 
-// ==========================================
-// 4. UPDATE THE VOICE MESSAGE
-// ==========================================
+// Bouton micro de secours si #lumi-mic-btn n'est pas visible sur l'écran
+function ensureMicButton() {
+  if (document.getElementById("lumi-mic-btn")) return;
 
-function updateVoiceFeedback(message) {
-  const feedback = document.getElementById("lumi-voice-feedback");
+  const box = document.createElement("div");
+  box.style.cssText =
+    "position:fixed;right:20px;bottom:20px;z-index:9999;background:#fff;border:2px solid #0ea5e9;border-radius:12px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.15);max-width:260px;font-family:sans-serif;font-size:13px;";
 
-  if (feedback) {
-    feedback.textContent = message;
-  }
+  const btn = document.createElement("button");
+  btn.id = "lumi-mic-btn";
+  btn.type = "button";
+  btn.textContent = "🎤 Speak to Lumi";
+  btn.style.cssText =
+    "background:#0ea5e9;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-weight:bold;cursor:pointer;margin-bottom:8px;";
+  btn.onclick = () =>
+    LumiVoice.isListening ? lumiStopListening() : lumiStartListening();
+
+  const feedback = document.createElement("div");
+  feedback.id = "lumi-voice-feedback";
+  feedback.textContent = "Ready to listen.";
+
+  box.appendChild(btn);
+  box.appendChild(feedback);
+  document.body.appendChild(box);
 }
-
-// ==========================================
-// 5. MAKE FUNCTIONS AVAILABLE TO THE GAME
-// ==========================================
 
 window.lumiSpeak = lumiSpeak;
 window.lumiStartListening = lumiStartListening;
 window.lumiStopListening = lumiStopListening;
-window.lumiVoiceSupported = LumiVoice.supported;
+
+window.addEventListener("DOMContentLoaded", () => {
+  initSpeechToText();
+  ensureMicButton();
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+});
