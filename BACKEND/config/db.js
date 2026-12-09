@@ -14,8 +14,14 @@ try {
 }
 
 // Configuration de la connexion MySQL
+const dbHost = process.env.DB_HOST || '127.0.0.1';
+const isLocalDatabase = ['127.0.0.1', 'localhost', '::1'].includes(dbHost);
+
 const config = {
-    host: process.env.DB_HOST || '127.0.0.1',
+    host: dbHost,
+    // Autorise la recuperation de la cle RSA uniquement pour MySQL local.
+    // Pour une base distante, preferer TLS ou DB_SERVER_PUBLIC_KEY_PATH.
+    allowPublicKeyRetrieval: isLocalDatabase,
     port: Number(process.env.DB_PORT || 3306),
     database: process.env.DB_NAME || 'curiofun',
     user: process.env.DB_USER || 'curiofun_app',
