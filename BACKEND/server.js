@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 
@@ -9,6 +8,7 @@ require("dotenv").config();
 const authRoutes = require("./routes/auth.routes");
 const childrenRoutes = require("./routes/children.routes");
 const levelTestRoutes = require("./routes/level-test.routes");
+const lumiChatRoutes = require("./routes/lumi-chat.routes");
 
 // Initialisation du serveur
 const app = express();
@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 3000;
 
 // Configuration des middlewares
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "20kb" }));
 
 // Route de verification du serveur
 app.get("/api/test", (req, res) => {
@@ -33,6 +33,9 @@ app.use("/children", childrenRoutes);
 
 // Routes du test de niveau intelligent
 app.use("/api/level-test", levelTestRoutes);
+
+// Conversation vocale de Lumi (prototype)
+app.use("/api/chat", lumiChatRoutes);
 
 // Demarrage du serveur
 app.listen(PORT, () => {
