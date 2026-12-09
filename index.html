@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261208-2" />
 </head>
 <body>
   <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
@@ -110,9 +110,286 @@
       <h2 id="modal-prompt">Question</h2>
       <p id="modal-helper-hint" class="modal-helper-hint hidden"></p>
       <div id="modal-options" class="cf-modal-options"></div>
+      <div id="lumi-voice-controls">
+  <button id="lumi-listen-btn" type="button">
+    🔊 Listen to Lumi
+  </button>
+
+  <button id="lumi-mic-btn" type="button">
+    🎤 Speak your answer
+  </button>
+
+  <p id="lumi-voice-feedback">
+    You can listen or say your answer!
+  </p>
+</div>
     </div>
   </div>
 
-  <script src="app.js"></script>
+ 
+  
+
+
+
+<script src="./app.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const voice = {
+    recognition: null,
+    isListening: false,
+    supported: false
+  };
+
+  const setFeedback = (message) => {
+    ["lumi-voice-feedback", "lumi-floating-feedback"].forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = message;
+    });
+  };
+
+  // Historique conservé uniquement en mémoire dans cet onglet.
+  // Aucune conversation vocale n'est enregistrée dans la base de données.
+  const chatHistory = [];
+
+  async function askLumi(transcript) {
+    const baseUrl = (window.CURIOFUN_API_BASE_URL || "http://localhost:3000")
+      .replace(/\/$/, "");
+
+    setFeedback("✨ Lumi is thinking...");
+
+    try {
+      const response = await fetch(baseUrl + "/api/chat", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: transcript,
+          history: chatHistory.slice(-8)
+        }),
+        signal: AbortSignal.timeout(35000)
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || ("HTTP " + response.status));
+      }
+
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The AI returned an empty reply.");
+      }
+
+      chatHistory.push(
+        { role: "user", content: transcript },
+        { role: "assistant", content: data.reply.trim() }
+      );
+
+      if (chatHistory.length > 8) {
+        chatHistory.splice(0, chatHistory.length - 8);
+      }
+
+      setFeedback("Lumi: " + data.reply.trim());
+      lumiSpeak(data.reply.trim());
+    } catch (error) {
+      const message = error.name === "TimeoutError"
+        ? "Lumi is taking too long to answer. Please try again."
+        : (error.message || "The AI service is unavailable.");
+      setFeedback("❌ " + message);
+    }
+  }
+
+  function lumiSpeak(message) {
+    if (!("speechSynthesis" in window) || !message) {
+      setFeedback("Text-to-speech is not available in this browser.");
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(message));
+    utterance.lang = "en-US";
+    utterance.rate = 0.95;
+    utterance.pitch = 1.05;
+
+    const voices = window.speechSynthesis.getVoices();
+    const englishVoice = voices.find((item) => item.lang === "en-US") ||
+      voices.find((item) => item.lang && item.lang.startsWith("en"));
+    if (englishVoice) utterance.voice = englishVoice;
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function initSpeechToText() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      voice.supported = false;
+      window.lumiVoiceSupported = false;
+      setFeedback("Voice recognition is not supported here. Please use Google Chrome.");
+      return;
+    }
+
+    voice.supported = true;
+    window.lumiVoiceSupported = true;
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      voice.isListening = true;
+      setFeedback("🎤 Listening... Speak in English!");
+      const button = document.getElementById("lumi-floating-mic-btn");
+      if (button) button.textContent = "⏹ Stop listening";
+    };
+
+    recognition.onresult = async (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+      if (!transcript) {
+        setFeedback("I didn't hear anything. Please try again.");
+        return;
+      }
+
+      setFeedback('You said: "' + transcript + '"');
+
+      const hasChallenge = typeof window.lumiHasActiveChallenge === "function" &&
+        window.lumiHasActiveChallenge();
+
+      if (hasChallenge && typeof window.lumiHandleVoiceAnswer === "function") {
+        // Pendant un défi, la reconnaissance vocale vérifie la réponse proposée.
+        window.lumiHandleVoiceAnswer(transcript);
+      } else {
+        // En conversation libre, le texte reconnu est envoyé à l'API Groq via le backend.
+        await askLumi(transcript);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      const messages = {
+        "not-allowed": "Microphone permission was blocked. Allow microphone access in Chrome.",
+        "service-not-allowed": "Chrome blocked speech recognition. Check microphone and browser permissions.",
+        "no-speech": "I didn't hear speech. Please speak a little louder and try again.",
+        "audio-capture": "No microphone was detected. Check your microphone connection."
+      };
+      setFeedback(messages[event.error] || ("Microphone error: " + event.error));
+    };
+
+    recognition.onend = () => {
+      voice.isListening = false;
+      const button = document.getElementById("lumi-floating-mic-btn");
+      if (button) button.textContent = "🎤 Speak to Lumi";
+    };
+
+    voice.recognition = recognition;
+  }
+
+  function lumiStartListening() {
+    if (!voice.recognition) initSpeechToText();
+    if (!voice.supported || !voice.recognition || voice.isListening) return;
+
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      voice.recognition.start();
+    } catch (error) {
+      setFeedback("The microphone is already starting. Please try again.");
+    }
+  }
+
+  function lumiStopListening() {
+    if (voice.recognition && voice.isListening) {
+      voice.recognition.stop();
+    }
+  }
+
+  function testBackendApi(button) {
+    const baseUrl = (window.CURIOFUN_API_BASE_URL || "http://localhost:3000")
+      .replace(/\/$/, "");
+    button.disabled = true;
+    setFeedback("Checking the CurioFun backend...");
+
+    fetch(baseUrl + "/api/test", {
+      method: "GET",
+      headers: { "Accept": "application/json" }
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        setFeedback("✅ Backend connected: " + (data.message || "API response received."));
+      })
+      .catch(() => {
+        setFeedback("❌ Backend not reachable. Start the backend on port 3000, then try again.");
+      })
+      .finally(() => {
+        button.disabled = false;
+      });
+  }
+
+  function createFloatingMic() {
+    if (document.getElementById("lumi-floating-voice")) return;
+
+    const panel = document.createElement("div");
+    panel.id = "lumi-floating-voice";
+    panel.style.cssText = [
+      "position:fixed",
+      "right:18px",
+      "bottom:18px",
+      "z-index:10000",
+      "display:flex",
+      "flex-direction:column",
+      "align-items:flex-end",
+      "gap:8px",
+      "max-width:270px",
+      "font-family:Arial,sans-serif"
+    ].join(";");
+
+    const feedback = document.createElement("div");
+    feedback.id = "lumi-floating-feedback";
+    feedback.textContent = "Hi! I'm Lumi. Tap the microphone and speak English.";
+    feedback.style.cssText = "background:#fff;color:#243047;border:1px solid #dbe4f0;border-radius:12px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:12px;max-width:250px;";
+
+    const micButton = document.createElement("button");
+    micButton.id = "lumi-floating-mic-btn";
+    micButton.type = "button";
+    micButton.textContent = "🎤 Speak to Lumi";
+    micButton.style.cssText = "border:0;border-radius:999px;padding:12px 18px;background:#0e7490;color:white;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 5px 15px rgba(0,0,0,.2);";
+    micButton.addEventListener("click", () => {
+      if (voice.isListening) lumiStopListening();
+      else lumiStartListening();
+    });
+
+    const apiButton = document.createElement("button");
+    apiButton.type = "button";
+    apiButton.textContent = "🧪 Test backend API";
+    apiButton.style.cssText = "border:0;border-radius:999px;padding:9px 14px;background:#334155;color:white;font-weight:700;font-size:12px;cursor:pointer;";
+    apiButton.addEventListener("click", () => testBackendApi(apiButton));
+
+    panel.append(feedback, micButton, apiButton);
+    document.body.appendChild(panel);
+  }
+
+  window.lumiSpeak = lumiSpeak;
+  window.lumiStartListening = lumiStartListening;
+  window.lumiStopListening = lumiStopListening;
+  window.lumiVoiceSupported = false;
+
+  function initializeLumiVoice() {
+    createFloatingMic();
+    initSpeechToText();
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeLumiVoice, { once: true });
+  } else {
+    initializeLumiVoice();
+  }
+})();
+</script>
+
 </body>
+
 </html>
