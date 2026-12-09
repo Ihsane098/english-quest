@@ -1207,3 +1207,41 @@ h1, h2, h3, .cf-brand-name {
     align-items: flex-start;
   }
 }
+
+/* DEDICATED LUMI VOICE PRACTICE */
+.lumi-voice-page { max-width: 900px; margin: 0 auto; padding-bottom: 30px; }
+.lumi-voice-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; flex-wrap:wrap; }
+.lumi-voice-heading h1 { font-size:clamp(2rem,4vw,2.7rem); margin:2px 0 6px; color:var(--ink); }
+.lumi-voice-heading p { color:var(--muted); line-height:1.5; }
+.lumi-live-pill { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border:1px solid #A7F3D0; border-radius:999px; background:#ECFDF5; color:#047857; font-size:.82rem; font-weight:800; }
+.lumi-live-pill span { width:8px; height:8px; border-radius:50%; background:#10B981; box-shadow:0 0 0 4px #D1FAE5; }
+.lumi-voice-card { position:relative; overflow:hidden; background:linear-gradient(155deg,#FFFFFF 0%,#F0FAFF 55%,#F0FDF4 100%); border:2px solid var(--border); border-radius:30px; padding:30px clamp(16px,4vw,38px); text-align:center; box-shadow:0 14px 38px rgba(14,116,144,.09); }
+.lumi-orb-wrap { position:relative; width:154px; height:154px; margin:0 auto 10px; display:grid; place-items:center; }
+.lumi-orb-glow { position:absolute; inset:5px; border-radius:50%; background:conic-gradient(from 0deg,#67E8F9,#A7F3D0,#C4B5FD,#67E8F9); filter:blur(13px); opacity:.75; animation:lumiOrbit 8s linear infinite; }
+.lumi-orb { position:relative; width:126px; height:126px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; background:radial-gradient(circle at 32% 25%,#A5F3FC 0%,#22B8CF 38%,#0E7490 100%); border:5px solid rgba(255,255,255,.9); box-shadow:0 12px 28px rgba(8,145,178,.25),inset 0 -8px 18px rgba(8,47,73,.16); animation:lumiFloat 3s ease-in-out infinite; }
+.lumi-orb strong { font:700 3.5rem 'Fredoka',sans-serif; line-height:1; }
+.lumi-orb span { font-size:1.2rem; }
+.lumi-orb-spark { position:absolute; color:#F59E0B; font-size:1.5rem; animation:lumiFloat 2.2s ease-in-out infinite; }
+.lumi-orb-spark.spark-one { top:12px; right:10px; }
+.lumi-orb-spark.spark-two { bottom:14px; left:8px; animation-delay:.7s; }
+.lumi-voice-card h2 { font-size:1.8rem; margin-top:4px; }
+.lumi-subtitle { color:var(--muted); font-weight:700; margin-top:3px; }
+.lumi-status { display:inline-block; max-width:100%; margin:18px auto; padding:10px 16px; border-radius:14px; background:#FFFFFF; border:1px solid var(--border); color:#0E7490; font-size:.9rem; font-weight:700; }
+.lumi-chat-messages { display:flex; flex-direction:column; gap:10px; max-height:250px; overflow-y:auto; padding:14px; margin:4px auto 18px; max-width:680px; text-align:left; background:rgba(255,255,255,.78); border:1px solid var(--border); border-radius:20px; }
+.lumi-message { max-width:85%; padding:11px 14px; border-radius:16px; line-height:1.5; animation:fadePage .2s ease-out; }
+.lumi-message.assistant { align-self:flex-start; background:#E0F7FA; border-bottom-left-radius:5px; color:#164E63; }
+.lumi-message.user { align-self:flex-end; background:#DCFCE7; border-bottom-right-radius:5px; color:#14532D; }
+.lumi-message-who { display:block; margin-bottom:3px; font-size:.72rem; font-weight:800; opacity:.72; }
+.lumi-message p { font-size:.9rem; overflow-wrap:anywhere; }
+.lumi-voice-actions { display:flex; justify-content:center; }
+.lumi-main-mic { min-width:230px; padding:16px 28px; border:0; border-radius:999px; color:white; background:linear-gradient(135deg,#0891B2,#0F766E); box-shadow:0 7px 0 #155E75,0 12px 24px rgba(8,145,178,.2); font:800 1rem 'Plus Jakarta Sans',sans-serif; cursor:pointer; transition:transform .15s ease,box-shadow .15s ease; }
+.lumi-main-mic:hover { transform:translateY(-2px); }
+.lumi-main-mic.is-listening { background:linear-gradient(135deg,#F97316,#EA580C); box-shadow:0 7px 0 #9A3412; }
+.lumi-quick-prompts { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:25px; }
+.lumi-quick-prompts span { width:100%; color:var(--muted); font-size:.78rem; font-weight:800; }
+.lumi-quick-prompts button { border:1px solid var(--border); border-radius:999px; padding:8px 12px; background:#FFFFFF; color:var(--ink); font:700 .78rem 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+.lumi-quick-prompts button:hover { border-color:var(--turquoise); background:#F0FAFF; }
+.lumi-privacy-note { margin-top:18px; color:var(--muted); font-size:.72rem; }
+@keyframes lumiFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-7px) } }
+@keyframes lumiOrbit { to { transform:rotate(360deg) } }
+@media(max-width:700px) { .lumi-voice-card { padding:24px 14px; } .lumi-voice-heading { align-items:flex-start; } .lumi-chat-messages { max-height:220px; } .lumi-main-mic { width:100%; } }
