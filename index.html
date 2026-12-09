@@ -62,6 +62,11 @@
         <span data-i18n="nav_adventure">Adventure</span>
       </button>
 
+      <button class="cf-nav-btn" data-page="talk" type="button">
+        <span>🎙️</span>
+        <span>Talk with Lumi</span>
+      </button>
+
       <button class="cf-nav-btn" data-page="defis" type="button">
         <span>🎯</span>
         <span data-i18n="nav_drills">Quick Drills</span>
@@ -143,11 +148,26 @@
   };
 
   const setFeedback = (message) => {
-    ["lumi-voice-feedback", "lumi-floating-feedback"].forEach((id) => {
+    ["lumi-voice-feedback", "lumi-page-feedback"].forEach((id) => {
       const element = document.getElementById(id);
       if (element) element.textContent = message;
     });
   };
+
+  function addVoiceMessage(role, message) {
+    const list = document.getElementById("lumi-chat-messages");
+    if (!list || !message) return;
+    const bubble = document.createElement("div");
+    bubble.className = "lumi-message " + (role === "user" ? "user" : "assistant");
+    const who = document.createElement("span");
+    who.className = "lumi-message-who";
+    who.textContent = role === "user" ? "You" : "Lumi";
+    const content = document.createElement("p");
+    content.textContent = message;
+    bubble.append(who, content);
+    list.appendChild(bubble);
+    list.scrollTop = list.scrollHeight;
+  }
 
   // Historique conservé uniquement en mémoire dans cet onglet.
   // Aucune conversation vocale n'est enregistrée dans la base de données.
@@ -195,7 +215,8 @@
         chatHistory.splice(0, chatHistory.length - 8);
       }
 
-      setFeedback("Lumi: " + data.reply.trim());
+      addVoiceMessage("assistant", data.reply.trim());
+      setFeedback("Lumi is speaking...");
       lumiSpeak(data.reply.trim());
     } catch (error) {
       const message = error.name === "TimeoutError"
@@ -246,8 +267,12 @@
     recognition.onstart = () => {
       voice.isListening = true;
       setFeedback("🎤 Listening... Speak in English!");
-      const button = document.getElementById("lumi-floating-mic-btn");
-      if (button) button.textContent = "⏹ Stop listening";
+      const button = document.getElementById("lumi-page-mic-btn");
+      if (button) {
+        button.textContent = "■ Stop listening";
+        button.classList.add("is-listening");
+      }
+      setFeedback("🎤 Listening... Speak in English!");
     };
 
     recognition.onresult = async (event) => {
@@ -257,7 +282,8 @@
         return;
       }
 
-      setFeedback('You said: "' + transcript + '"');
+      setFeedback("✨ I heard you! Lumi is preparing an answer...");
+      addVoiceMessage("user", transcript);
 
       const hasChallenge = typeof window.lumiHasActiveChallenge === "function" &&
         window.lumiHasActiveChallenge();
@@ -283,8 +309,14 @@
 
     recognition.onend = () => {
       voice.isListening = false;
-      const button = document.getElementById("lumi-floating-mic-btn");
-      if (button) button.textContent = "🎤 Speak to Lumi";
+      const button = document.getElementById("lumi-page-mic-btn");
+      if (button) {
+        button.textContent = "🎙️ Start speaking";
+        button.classList.remove("is-listening");
+      }
+      if (document.getElementById("lumi-page-feedback")) {
+        setFeedback("I'm ready for your next message!");
+      }
     };
 
     voice.recognition = recognition;
@@ -309,45 +341,28 @@
   }
 
   function createFloatingMic() {
-    if (document.getElementById("lumi-floating-voice")) return;
-
-    const panel = document.createElement("div");
-    panel.id = "lumi-floating-voice";
-    panel.style.cssText = [
-      "position:fixed",
-      "right:18px",
-      "bottom:18px",
-      "z-index:10000",
-      "display:flex",
-      "flex-direction:column",
-      "align-items:flex-end",
-      "gap:8px",
-      "max-width:270px",
-      "font-family:Arial,sans-serif"
-    ].join(";");
-
-    const feedback = document.createElement("div");
-    feedback.id = "lumi-floating-feedback";
-    feedback.textContent = "Hi! I'm Lumi. Tap the microphone and speak English.";
-    feedback.style.cssText = "background:#fff;color:#243047;border:1px solid #dbe4f0;border-radius:12px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:12px;max-width:250px;";
-
-    const micButton = document.createElement("button");
-    micButton.id = "lumi-floating-mic-btn";
-    micButton.type = "button";
-    micButton.textContent = "🎤 Speak to Lumi";
-    micButton.style.cssText = "border:0;border-radius:999px;padding:12px 18px;background:#0e7490;color:white;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 5px 15px rgba(0,0,0,.2);";
-    micButton.addEventListener("click", () => {
+    // Voice practice now lives in its own dedicated page, not in a floating widget.
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("#lumi-page-mic-btn");
+      if (!button) return;
       if (voice.isListening) lumiStopListening();
       else lumiStartListening();
     });
-
-    panel.append(feedback, micButton);
-    document.body.appendChild(panel);
   }
 
   window.lumiSpeak = lumiSpeak;
   window.lumiStartListening = lumiStartListening;
   window.lumiStopListening = lumiStopListening;
+  window.lumiToggleListening = () => {
+    if (voice.isListening) lumiStopListening();
+    else lumiStartListening();
+  };
+  window.lumiSendText = async (message) => {
+    const clean = String(message || "").trim();
+    if (!clean) return;
+    addVoiceMessage("user", clean);
+    await askLumi(clean);
+  };
   window.lumiVoiceSupported = false;
 
   function initializeLumiVoice() {
