@@ -13,3 +13,7 @@ __pycache__/
 
 # Logs
 *.log
+
+.DS_Store
+test-setup.local.sql
+mysql-public-key.local.pem
