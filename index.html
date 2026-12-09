@@ -136,6 +136,48 @@
 
 
 
+
+  <!-- LUMI QUICK VOICE ACCESS: available across CurioFun pages -->
+  <div class="lumi-floating-widget">
+    <section id="lumi-mini-panel" class="lumi-mini-panel" aria-labelledby="lumi-mini-title" hidden>
+      <div class="lumi-mini-header">
+        <div>
+          <strong id="lumi-mini-title">✨ Talk to Lumi</strong>
+          <span>Your friendly English-speaking buddy</span>
+        </div>
+        <button id="lumi-mini-close" class="lumi-mini-close" type="button" aria-label="Close Lumi quick chat">×</button>
+      </div>
+
+      <p id="lumi-mini-feedback" class="lumi-mini-feedback" role="status" aria-live="polite">
+        I'm ready! Tap the microphone and speak in English.
+      </p>
+
+      <div id="lumi-mini-chat-messages" class="lumi-mini-messages" aria-live="polite">
+        <div class="lumi-message assistant">
+          <span class="lumi-message-who">Lumi</span>
+          <p>Hey there! 👋 What would you like to talk about today?</p>
+        </div>
+      </div>
+
+      <button id="lumi-mini-mic-btn" class="lumi-mini-mic" type="button" onclick="window.lumiToggleListening()">
+        🎙️ Start speaking
+      </button>
+      <button id="lumi-mini-open-talk" class="lumi-mini-full-link" type="button">
+        Open full Talk with Lumi →
+      </button>
+    </section>
+
+    <button
+      id="lumi-floating-trigger"
+      class="lumi-floating-trigger"
+      type="button"
+      aria-label="Open Talk to Lumi"
+      aria-controls="lumi-mini-panel"
+      aria-expanded="false"
+      title="Talk to Lumi"
+    >🎙️</button>
+  </div>
+
 <script src="./app.js"></script>
 <script>
 (() => {
@@ -148,25 +190,31 @@
   };
 
   const setFeedback = (message) => {
-    ["lumi-voice-feedback", "lumi-page-feedback"].forEach((id) => {
+    ["lumi-voice-feedback", "lumi-page-feedback", "lumi-mini-feedback"].forEach((id) => {
       const element = document.getElementById(id);
       if (element) element.textContent = message;
     });
   };
 
   function addVoiceMessage(role, message) {
-    const list = document.getElementById("lumi-chat-messages");
-    if (!list || !message) return;
-    const bubble = document.createElement("div");
-    bubble.className = "lumi-message " + (role === "user" ? "user" : "assistant");
-    const who = document.createElement("span");
-    who.className = "lumi-message-who";
-    who.textContent = role === "user" ? "You" : "Lumi";
-    const content = document.createElement("p");
-    content.textContent = message;
-    bubble.append(who, content);
-    list.appendChild(bubble);
-    list.scrollTop = list.scrollHeight;
+    if (!message) return;
+    ["lumi-chat-messages", "lumi-mini-chat-messages"].forEach((id) => {
+      const list = document.getElementById(id);
+      if (!list) return;
+
+      const bubble = document.createElement("div");
+      bubble.className = "lumi-message " + (role === "user" ? "user" : "assistant");
+
+      const who = document.createElement("span");
+      who.className = "lumi-message-who";
+      who.textContent = role === "user" ? "You" : "Lumi";
+
+      const content = document.createElement("p");
+      content.textContent = message;
+      bubble.append(who, content);
+      list.appendChild(bubble);
+      list.scrollTop = list.scrollHeight;
+    });
   }
 
   // Historique conservé uniquement en mémoire dans cet onglet.
@@ -267,11 +315,13 @@
     recognition.onstart = () => {
       voice.isListening = true;
       setFeedback("🎤 Listening... Speak in English!");
-      const button = document.getElementById("lumi-page-mic-btn");
-      if (button) {
-        button.textContent = "■ Stop listening";
-        button.classList.add("is-listening");
-      }
+      ["lumi-page-mic-btn", "lumi-mini-mic-btn"].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) {
+          button.textContent = "■ Stop listening";
+          button.classList.add("is-listening");
+        }
+      });
       setFeedback("🎤 Listening... Speak in English!");
     };
 
@@ -309,11 +359,13 @@
 
     recognition.onend = () => {
       voice.isListening = false;
-      const button = document.getElementById("lumi-page-mic-btn");
-      if (button) {
-        button.textContent = "🎙️ Start speaking";
-        button.classList.remove("is-listening");
-      }
+      ["lumi-page-mic-btn", "lumi-mini-mic-btn"].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) {
+          button.textContent = "🎙️ Start speaking";
+          button.classList.remove("is-listening");
+        }
+      });
       if (document.getElementById("lumi-page-feedback")) {
         setFeedback("I'm ready for your next message!");
       }
@@ -341,12 +393,33 @@
   }
 
   function createFloatingMic() {
-    // Voice practice now lives in its own dedicated page, not in a floating widget.
-    document.addEventListener("click", (event) => {
-      const button = event.target.closest("#lumi-page-mic-btn");
-      if (!button) return;
-      if (voice.isListening) lumiStopListening();
-      else lumiStartListening();
+    const trigger = document.getElementById("lumi-floating-trigger");
+    const panel = document.getElementById("lumi-mini-panel");
+    const closeButton = document.getElementById("lumi-mini-close");
+    const fullPageButton = document.getElementById("lumi-mini-open-talk");
+
+    if (!trigger || !panel) return;
+
+    const closePanel = () => {
+      panel.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    };
+
+    trigger.addEventListener("click", () => {
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      trigger.setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        document.getElementById("lumi-mini-mic-btn")?.focus();
+      }
+    });
+
+    closeButton?.addEventListener("click", closePanel);
+
+    fullPageButton?.addEventListener("click", () => {
+      closePanel();
+      // Reuse the existing navigation button so the app keeps its normal page state.
+      document.querySelector('.cf-nav-btn[data-page="talk"]')?.click();
     });
   }
 
