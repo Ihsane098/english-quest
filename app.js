@@ -958,6 +958,52 @@ function renderPage() {
   const t = HELPER_TRANSLATIONS[state.helperLang] || HELPER_TRANSLATIONS.fr;
   const currentWorld = getCurrentWorld();
 
+  if (state.page === 'talk') {
+    container.innerHTML = `
+      <section class="lumi-voice-page">
+        <div class="lumi-voice-heading">
+          <div>
+            <span class="page-kicker">YOUR ENGLISH SPEAKING SPACE</span>
+            <h1>Talk with Lumi</h1>
+            <p>Practice English out loud. Make mistakes, learn, and have fun!</p>
+          </div>
+          <span class="lumi-live-pill"><span></span> AI conversation</span>
+        </div>
+
+        <div class="lumi-voice-card">
+          <div class="lumi-orb-wrap">
+            <div class="lumi-orb-glow"></div>
+            <div class="lumi-orb"><span>✨</span><strong>L</strong></div>
+            <span class="lumi-orb-spark spark-one">✦</span>
+            <span class="lumi-orb-spark spark-two">✧</span>
+          </div>
+          <h2>Hi, I'm Lumi!</h2>
+          <p class="lumi-subtitle">Your friendly English-speaking buddy</p>
+          <p id="lumi-page-feedback" class="lumi-status" role="status" aria-live="polite">I'm ready! Tap the button and tell me something in English.</p>
+
+          <div id="lumi-chat-messages" class="lumi-chat-messages" aria-live="polite">
+            <div class="lumi-message assistant">
+              <span class="lumi-message-who">Lumi</span>
+              <p>Hey there! 👋 What would you like to talk about today?</p>
+            </div>
+          </div>
+
+          <div class="lumi-voice-actions">
+            <button id="lumi-page-mic-btn" class="lumi-main-mic" type="button" onclick="window.lumiToggleListening()">🎙️ Start speaking</button>
+          </div>
+          <div class="lumi-quick-prompts">
+            <span>Need an idea?</span>
+            <button type="button" onclick="window.lumiSendText('Ask me three easy questions about animals.')">🐬 Animals</button>
+            <button type="button" onclick="window.lumiSendText('Let's practice introducing myself.')">👋 Introductions</button>
+            <button type="button" onclick="window.lumiSendText('Teach me three useful English words.')">📚 New words</button>
+          </div>
+          <p class="lumi-privacy-note">Your voice is converted to text by your browser. Lumi's AI reply is spoken aloud.</p>
+        </div>
+      </section>
+    `;
+    return;
+  }
+
   if (state.page === 'accueil') {
     const worldsCardsHtml = state.worlds
       .map((world) => {
