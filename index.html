@@ -149,6 +149,59 @@
     });
   };
 
+  // Historique conservé uniquement en mémoire dans cet onglet.
+  // Aucune conversation vocale n'est enregistrée dans la base de données.
+  const chatHistory = [];
+
+  async function askLumi(transcript) {
+    const baseUrl = (window.CURIOFUN_API_BASE_URL || "http://localhost:3000")
+      .replace(/\/$/, "");
+
+    setFeedback("✨ Lumi is thinking...");
+
+    try {
+      const response = await fetch(baseUrl + "/api/chat", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: transcript,
+          history: chatHistory.slice(-8)
+        }),
+        signal: AbortSignal.timeout(35000)
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || ("HTTP " + response.status));
+      }
+
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The AI returned an empty reply.");
+      }
+
+      chatHistory.push(
+        { role: "user", content: transcript },
+        { role: "assistant", content: data.reply.trim() }
+      );
+
+      if (chatHistory.length > 8) {
+        chatHistory.splice(0, chatHistory.length - 8);
+      }
+
+      setFeedback("Lumi: " + data.reply.trim());
+      lumiSpeak(data.reply.trim());
+    } catch (error) {
+      const message = error.name === "TimeoutError"
+        ? "Lumi is taking too long to answer. Please try again."
+        : (error.message || "The AI service is unavailable.");
+      setFeedback("❌ " + message);
+    }
+  }
+
   function lumiSpeak(message) {
     if (!("speechSynthesis" in window) || !message) {
       setFeedback("Text-to-speech is not available in this browser.");
@@ -194,7 +247,7 @@
       if (button) button.textContent = "⏹ Stop listening";
     };
 
-    recognition.onresult = (event) => {
+    recognition.onresult = async (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
       if (!transcript) {
         setFeedback("I didn't hear anything. Please try again.");
@@ -207,11 +260,11 @@
         window.lumiHasActiveChallenge();
 
       if (hasChallenge && typeof window.lumiHandleVoiceAnswer === "function") {
+        // Pendant un défi, la reconnaissance vocale vérifie la réponse proposée.
         window.lumiHandleVoiceAnswer(transcript);
       } else {
-        const reply = "Great speaking! I heard: " + transcript;
-        setFeedback("Lumi: " + reply);
-        lumiSpeak(reply);
+        // En conversation libre, le texte reconnu est envoyé à l'API Groq via le backend.
+        await askLumi(transcript);
       }
     };
 
