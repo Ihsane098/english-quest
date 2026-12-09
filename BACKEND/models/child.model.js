@@ -42,4 +42,22 @@ async function updateChild({ childId,parentId,...patch }) {
     return row;
   }); } catch (e) { if (e.code === 'ER_DUP_ENTRY') fail('DUPLICATE','Pseudonyme déjà utilisé'); throw e; }
 }
-module.exports = { createChild,findChildByNickname,findChildByIdAndParent,listChildrenByParent,updateChild };
+
+// Recherche interne d'un enfant authentifie
+async function findChildById(childId) {
+
+    const [rows] = await pool.execute(
+        `SELECT ${fields} FROM children WHERE id=?`,
+        [id(childId, 'childId')]
+    );
+
+    return rows[0] || null;
+}
+module.exports = {
+    createChild,
+    findChildByNickname,
+    findChildByIdAndParent,
+    listChildrenByParent,
+    updateChild,
+    findChildById
+};

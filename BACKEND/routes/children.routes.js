@@ -1,6 +1,7 @@
 
 const express = require("express");
 
+// Importation des controleurs
 const {
     createChild,
     getChildren,
@@ -8,13 +9,20 @@ const {
     createChildSession
 } = require("../controllers/children.controller");
 
-const authenticate = require("../middleware/auth.middleware");
+// Importation des middlewares
+const authenticate =
+    require("../middleware/auth.middleware");
 
-const authorizeRoles = require("../middleware/role.middleware");
+const authorizeRoles =
+    require("../middleware/role.middleware");
+
+const {
+    childLoginLimiter
+} = require("../middleware/rate-limit.middleware");
 
 const router = express.Router();
 
-// Creation d'un profil enfant par le parent
+// Creation d'un profil enfant
 router.post(
     "/",
     authenticate,
@@ -30,9 +38,10 @@ router.get(
     getChildren
 );
 
-// Connexion de l'enfant par pseudonyme et PIN
+// Connexion directe de l'enfant
 router.post(
     "/login",
+    childLoginLimiter,
     loginChild
 );
 
