@@ -254,3 +254,19 @@ Chaque développeur doit récupérer la clé publique de son propre serveur MySQ
 - Nombre d'échecs : 0.
 
 L'intégration avec les API Express de Doha et le frontend reste à valider collectivement.
+
+## 11. Conversation vocale de Lumi
+
+Le prototype propose une route `POST /api/chat` qui reçoit un message STT et renvoie `{ "reply": "..." }`. Le frontend conserve les huit derniers messages uniquement en mémoire dans l'onglet ; aucune transcription ni conversation n'est enregistrée dans MySQL.
+
+Exemple de test local (sans authentification, uniquement avec `LUMI_CHAT_REQUIRE_AUTH=false`) :
+
+```bash
+curl -X POST http://localhost:3000/api/chat ^
+  -H "Content-Type: application/json" ^
+  -d "{\"message\":\"Hello Lumi, how are you?\",\"history\":[]}"
+```
+
+La route est limitée à 30 requêtes par adresse IP sur 15 minutes et les messages sont limités à 500 caractères. Le modèle doit être défini par `AI_MODEL` et la clé par `API_KEY`.
+
+**Sécurité :** le mode sans JWT est réservé à la démonstration sur localhost. Avant toute mise en ligne publique du backend, définir `LUMI_CHAT_REQUIRE_AUTH=true`, faire transmettre le JWT d'un compte enfant par le frontend, et limiter CORS aux origines exactes du site. Ne jamais publier la clé Groq dans le navigateur.
