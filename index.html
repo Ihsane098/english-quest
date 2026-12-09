@@ -305,29 +305,6 @@
     }
   }
 
-  function testBackendApi(button) {
-    const baseUrl = (window.CURIOFUN_API_BASE_URL || "http://localhost:3000")
-      .replace(/\/$/, "");
-    button.disabled = true;
-    setFeedback("Checking the CurioFun backend...");
-
-    fetch(baseUrl + "/api/test", {
-      method: "GET",
-      headers: { "Accept": "application/json" }
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        setFeedback("✅ Backend connected: " + (data.message || "API response received."));
-      })
-      .catch(() => {
-        setFeedback("❌ Backend not reachable. Start the backend on port 3000, then try again.");
-      })
-      .finally(() => {
-        button.disabled = false;
-      });
-  }
-
   function createFloatingMic() {
     if (document.getElementById("lumi-floating-voice")) return;
 
@@ -361,13 +338,6 @@
       else lumiStartListening();
     });
 
-    const apiButton = document.createElement("button");
-    apiButton.type = "button";
-    apiButton.textContent = "🧪 Test backend API";
-    apiButton.style.cssText = "border:0;border-radius:999px;padding:9px 14px;background:#334155;color:white;font-weight:700;font-size:12px;cursor:pointer;";
-    apiButton.addEventListener("click", () => testBackendApi(apiButton));
-
-    panel.append(feedback, micButton, apiButton);
     document.body.appendChild(panel);
   }
 
