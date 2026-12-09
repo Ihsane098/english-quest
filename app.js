@@ -1054,6 +1054,9 @@ function renderPage() {
               <button class="btn-primary-3d" type="button" onclick="goToWorldPage(${currentWorld.id})">
                 Enter ${currentWorld.name} →
               </button>
+              <button class="btn-secondary-3d home-talk-lumi-btn" type="button" onclick="setPage('talk')">
+                🎙️ Talk with Lumi
+              </button>
             </div>
           </div>
           ${getFoxSvg(getActiveFoxStyle(), 'celebrate')}
