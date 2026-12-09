@@ -1,13 +1,15 @@
-
 require("dotenv").config();
 
 const API_URL =
     "https://api.groq.com/openai/v1/chat/completions";
 
 async function generateAIResponse(systemPrompt, userPrompt) {
-
     if (!process.env.API_KEY) {
         throw new Error("Cle API manquante");
+    }
+
+    if (!process.env.AI_MODEL) {
+        throw new Error("Modele IA manquant");
     }
 
     const response = await fetch(API_URL, {
@@ -46,11 +48,12 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     });
 
     if (!response.ok) {
-        throw new Error(`Erreur API Groq : ${response.status}`);
+        const error = new Error(`Erreur API Groq : ${response.status}`);
+        error.status = response.status;
+        throw error;
     }
 
     const data = await response.json();
-
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
