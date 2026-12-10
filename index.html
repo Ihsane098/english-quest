@@ -1,161 +1,422 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CurioFun</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="styles.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CurioFun • EnglishQuest ✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./styles.css">
+
+    <style>
+        body.sky-theme {
+            font-family: 'Nunito', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(155deg, #bae6fd 0%, #e0f2fe 42%, #cffafe 75%, #dbeafe 100%);
+            color: #0f172a;
+        }
+
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Carte principale claire style capture */
+        .surface-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 22px 50px -12px rgba(2, 132, 199, 0.22);
+            border-radius: 2rem;
+        }
+
+        /* Boutons-cartes style capture (icône en haut, titre, sous-texte, flèche ↗) */
+        .tile-choice {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.35rem 1rem;
+            border-radius: 1.65rem;
+            border-width: 2.5px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            cursor: pointer;
+        }
+
+        .tile-choice:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 26px -8px rgba(15, 23, 42, 0.16);
+        }
+
+        .tile-choice:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        .tile-arrow {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.85rem;
+            font-size: 0.85rem;
+            font-weight: 900;
+            opacity: 0.65;
+        }
+
+        .tile-peach {
+            background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+            border-color: #fdba74;
+            color: #1e293b;
+        }
+
+        .tile-mint {
+            background: linear-gradient(180deg, #f0fdfa 0%, #ccfbf1 100%);
+            border-color: #5eead4;
+            color: #0f172a;
+        }
+
+        .tile-sky {
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-color: #7dd3fc;
+            color: #0f172a;
+        }
+
+        .tile-sun {
+            background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+            border-color: #facc15;
+            color: #1e293b;
+        }
+
+        .tile-berry {
+            background: linear-gradient(180deg, #fdf2f8 0%, #fce7f3 100%);
+            border-color: #f9a8d4;
+            color: #1e293b;
+        }
+
+        .tile-selected {
+            outline: 3px solid #0284c7;
+            box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.55);
+        }
+
+        .cta-primary {
+            background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #38bdf8 100%);
+            color: #ffffff;
+            border: 2px solid #bae6fd;
+            box-shadow: 0 12px 24px -6px rgba(2, 132, 199, 0.45);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .cta-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 28px -6px rgba(2, 132, 199, 0.55);
+        }
+
+        .vocab-word {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            margin: 0.1rem;
+            border-radius: 0.75rem;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1.5px solid #7dd3fc;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .vocab-word:hover {
+            background: #bae6fd;
+            transform: translateY(-1px);
+        }
+    </style>
 </head>
-<body class="cf-entry-active">
-  <!-- PORTAIL D'ENTRÉE -->
-  <div id="entry-gate" class="entry-gate" aria-live="polite">
-    <div class="entry-orbit orbit-one" aria-hidden="true"></div>
-    <div class="entry-orbit orbit-two" aria-hidden="true"></div>
-    <div class="entry-sparkles" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+<body data-world="prairie-soleil" class="sky-theme relative flex flex-col justify-between p-3 sm:p-5">
 
-    <section class="entry-card">
-      <div class="entry-brand">
-        <span class="entry-compass">🧭</span>
-        <span>Curio<span>Fun</span></span>
-      </div>
+    <!-- Arrière-plan bleu ciel lumineux et nuages/cercles doux -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full opacity-80">
+            <defs>
+                <radialGradient id="skySunGlow" cx="18%" cy="16%" r="48%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+                    <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.45"/>
+                    <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <rect width="1440" height="900" fill="url(#skySunGlow)"/>
+            <circle cx="220" cy="170" r="140" fill="#e0f2fe" opacity="0.85"/>
+            <circle cx="1220" cy="210" r="170" fill="#cffafe" opacity="0.7"/>
+            <path d="M0,690 Q360,610 720,695 T1440,650 L1440,900 L0,900 Z" fill="#7dd3fc" opacity="0.35"/>
+            <path d="M0,765 Q450,700 900,775 T1440,735 L1440,900 L0,900 Z" fill="#99f6e4" opacity="0.4"/>
+            <circle cx="340" cy="240" r="7" fill="#f59e0b" opacity="0.65"/>
+            <circle cx="1040" cy="180" r="8" fill="#0ea5e9" opacity="0.5"/>
+            <circle cx="1140" cy="360" r="6" fill="#14b8a6" opacity="0.55"/>
+        </svg>
+    </div>
 
-      <div class="entry-mascot" aria-hidden="true">
-        <div class="mascot-glow"></div>
-        <div class="mascot-emoji">🦊</div>
-        <span class="mascot-star star-a">✦</span>
-        <span class="mascot-star star-b">✧</span>
-      </div>
+    <!-- Bannière notification -->
+    <div id="ui-banner-msg" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-sky-600 text-white px-6 py-3 rounded-full border-2 border-sky-200 shadow-2xl font-game font-bold text-base sm:text-lg flex items-center gap-2">
+        <span id="ui-banner-icon">✨</span>
+        <span id="ui-banner-text">Super !</span>
+    </div>
 
-      <p class="entry-eyebrow">10+ • ENGLISH QUEST</p>
-      <h1 id="entry-title">Play &amp; Explore</h1>
-      <p id="entry-subtitle" class="entry-subtitle">Choose your space</p>
-
-      <div id="entry-content" class="entry-content">
-        <div class="role-grid">
-          <button class="role-card role-parent" type="button" data-role="parent">
-            <span class="role-icon">👨‍👩‍👧</span>
-            <strong>Parent</strong>
-            <small>Profiles &amp; PIN</small>
-            <span class="role-arrow">↗</span>
-          </button>
-          <button class="role-card role-child" type="button" data-role="child">
-            <span class="role-icon">🧒</span>
-            <strong>Explorer</strong>
-            <small>Start Quest</small>
-            <span class="role-arrow">↗</span>
-          </button>
+    <!-- Barre supérieure -->
+    <header class="relative z-20 max-w-6xl w-full mx-auto mb-4 surface-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <span id="top-avatar-display" class="text-3xl bg-sky-100 w-12 h-12 rounded-2xl flex items-center justify-center border-2 border-sky-300 shadow-sm">👧🏽</span>
+            <div>
+                <div class="font-game font-bold text-lg text-sky-900 leading-none">
+                    CurioFun • <span id="top-user-name" class="text-sky-600">Lina</span>
+                </div>
+                <div class="text-xs sm:text-sm font-extrabold text-slate-600 mt-1 flex items-center gap-2">
+                    <span class="bg-orange-100 text-orange-700 border border-orange-300 px-2 py-0.5 rounded-full">🔥 <span id="top-streak">1</span></span>
+                    <span class="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">⭐ <span id="top-stars">6</span></span>
+                    <span class="bg-teal-100 text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full">🪙 <span id="top-coins">80</span></span>
+                </div>
+            </div>
         </div>
-        <p class="entry-privacy">🔒 Safe Space</p>
-      </div>
 
-      <p id="auth-feedback" class="auth-feedback" role="alert"></p>
-      <div class="entry-footer">
-        <span>✨ 10+</span>
-        <span>🌍 3 WORLDS</span>
-      </div>
-    </section>
-  </div>
-
-  <!-- APPLICATION PRINCIPALE -->
-  <div id="curiofun-app" hidden>
-    <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
-
-    <header class="cf-header">
-      <button id="brand-home-btn" class="cf-brand-btn" type="button">
-        <span class="cf-compass">🧭</span>
-        <span class="cf-brand-name">Curio<span>Fun</span></span>
-      </button>
-
-      <div class="cf-header-controls">
-        <label class="cf-lang-selector" for="helper-lang-select">
-          <span>🌐</span>
-          <select id="helper-lang-select" aria-label="Helper language">
-            <option value="fr">FR</option>
-            <option value="ar">AR</option>
-            <option value="es">ES</option>
-            <option value="en">EN</option>
-          </select>
-        </label>
-
-        <div id="level-badge-chip" class="cf-level-chip">
-          <span id="level-badge-icon" class="bounce-mini">🌱</span>
-          <strong id="level-badge-label">A1</strong>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="switchView('view-intro')" class="tile-sky border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-sky-100">🏠</button>
+            <button type="button" onclick="switchView('view-avatar')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎨 Avatar</button>
+            <button type="button" onclick="switchView('view-placement')" class="tile-sky border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎯 Niveau</button>
+            <button type="button" onclick="switchView('view-map')" class="tile-mint border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🗺️ Mondes</button>
+            <button type="button" onclick="switchView('view-story')" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">📖 Story</button>
+            <button type="button" onclick="switchView('view-oral')" class="tile-berry border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎙️ Lumi</button>
+            <button type="button" onclick="switchView('view-games')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎮 Jeux</button>
         </div>
-      </div>
-
-      <div class="cf-hud">
-        <div class="cf-pill streak">🔥 <span id="hud-streak">3d</span></div>
-        <div class="cf-pill xp">⚡ <span id="hud-xp">80</span></div>
-        <div class="cf-pill gems">💎 <span id="hud-gems">1</span></div>
-      </div>
     </header>
 
-    <div class="cf-body">
-      <aside class="cf-sidebar">
-        <button class="cf-nav-btn active" data-page="accueil" type="button">
-          <span>🏠</span>
-          <span data-i18n="nav_home">Home</span>
-        </button>
-        <button class="cf-nav-btn" data-page="test" type="button">
-          <span>📝</span>
-          <span data-i18n="nav_test">Level</span>
-        </button>
-        <button class="cf-nav-btn" data-page="aventure" type="button">
-          <span>🗺️</span>
-          <span data-i18n="nav_adventure">Worlds</span>
-        </button>
-        <button class="cf-nav-btn" data-page="defis" type="button">
-          <span>🎯</span>
-          <span data-i18n="nav_drills">Drills</span>
-        </button>
-        <button class="cf-nav-btn" data-page="trophees" type="button">
-          <span>🏆</span>
-          <span data-i18n="nav_trophies">Trophies</span>
-        </button>
-        <button class="cf-nav-btn" data-page="style" type="button">
-          <span>🎨</span>
-          <span data-i18n="nav_style">Style</span>
-        </button>
+    <main class="relative z-10 max-w-6xl w-full mx-auto flex-1 flex items-center justify-center">
 
-        <div class="cf-sidebar-mascot">
-          <div id="sidebar-fox-container"></div>
-          <p id="banner-notice" class="cf-notice">🦊 Ready!</p>
-        </div>
-      </aside>
+        <!-- Écran d'accueil style carte claire + boutons Enfant / Parent en cartes pastel -->
+        <section id="view-intro" class="w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-9 text-center">
+                <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-700 border border-sky-300 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm mb-3 tracking-wide uppercase">
+                    <span>10+ • English Quest</span>
+                    <span>•</span>
+                    <span>🇫🇷 ➡️ 🇬🇧</span>
+                </div>
 
-      <main id="page-container" class="cf-page-area"></main>
-    </div>
+                <h1 class="text-4xl sm:text-5xl font-game font-bold text-slate-900 mb-1">
+                    Curio<span class="text-sky-600">Fun</span> ✨
+                </h1>
+                <p class="text-slate-600 font-bold text-base sm:text-lg mb-4">
+                    Choisis ton espace pour commencer l'aventure
+                </p>
 
-    <div id="praise-toast" class="praise-toast hidden" role="status" aria-live="polite">
-      <span id="praise-emoji" class="praise-emoji">🌟</span>
-      <div>
-        <strong id="praise-title">Bravo!</strong>
-        <p id="praise-sub">+50 XP</p>
-      </div>
-    </div>
+                <div class="text-7xl sm:text-8xl my-3 select-none">🦊</div>
 
-    <div id="challenge-modal" class="cf-modal-backdrop hidden">
-      <div class="cf-modal-box">
-        <button id="close-modal-btn" class="cf-modal-close" type="button">✕</button>
-        <div class="modal-top-bar">
-          <span id="modal-pill" class="cf-modal-pill">Quest</span>
-          <button id="modal-translate-btn" class="btn-translate-chip" type="button">🌐 Hint</button>
-        </div>
-        <h2 id="modal-prompt">Question</h2>
-        <p id="modal-helper-hint" class="modal-helper-hint hidden"></p>
-        <div id="modal-options" class="cf-modal-options"></div>
-      </div>
-    </div>
-  </div>
+                <div class="max-w-xl mx-auto mb-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <button type="button" id="btn-role-parent" onclick="selectUserRole('parent')" class="tile-choice tile-peach">
+                            <span class="tile-arrow">↗</span>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-200/80 flex items-center justify-center text-2xl mb-2">👨‍👩‍👧</div>
+                            <div class="font-game font-bold text-xl text-slate-900">Parent</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Suivi & progression</div>
+                        </button>
 
-  <script src="config.js"></script>
-  <script src="auth.js"></script>
-  <script src="app.js"></script>
+                        <button type="button" id="btn-role-child" onclick="selectUserRole('child')" class="tile-choice tile-mint tile-selected">
+                            <span class="tile-arrow">↗</span>
+                            <div class="w-12 h-12 rounded-2xl bg-teal-200/80 flex items-center justify-center text-2xl mb-2">🧒</div>
+                            <div class="font-game font-bold text-xl text-slate-900">Explorer</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Débuter la quête</div>
+                        </button>
+                    </div>
+
+                    <input type="text" id="input-player-name" placeholder="Ton prénom (ex: Lina)"
+                        class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-xl text-center focus:outline-none focus:border-sky-500">
+                </div>
+
+                <button type="button" onclick="startAdventureFlow()" class="cta-primary font-game font-bold px-10 py-4 rounded-2xl text-xl sm:text-2xl">
+                    Débuter l'Aventure 🚀
+                </button>
+            </div>
+        </section>
+
+        <!-- Écran Avatar & Pet + Carte interactive -->
+        <section id="view-avatar" class="hidden w-full max-w-4xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar & ton Pet</h2>
+                <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
+                    Choisis le personnage qui te ressemble ou que tu préfères !
+                </p>
+
+                <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <button type="button" onclick="setAvatar('👧🏽', 'Maya', 'Tresses • Curieuse')" class="tile-choice tile-peach">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-5xl mb-1">👧🏽</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Maya</div>
+                        <div class="text-xs font-bold text-slate-600">Tresses • Curieuse</div>
+                    </button>
+                    <button type="button" onclick="setAvatar('👦🏻', 'Léo', 'Blond • Énergique')" class="tile-choice tile-mint">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-5xl mb-1">👦🏻</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Léo</div>
+                        <div class="text-xs font-bold text-slate-600">Blond • Énergique</div>
+                    </button>
+                    <button type="button" onclick="setAvatar('👧🏻', 'Chloé', 'Créative • Rêveuse')" class="tile-choice tile-sun">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-5xl mb-1">👧🏻</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Chloé</div>
+                        <div class="text-xs font-bold text-slate-600">Créative • Rêveuse</div>
+                    </button>
+                    <button type="button" onclick="setAvatar('👦🏾', 'Adam', 'Bouclé • Courageux')" class="tile-choice tile-berry">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-5xl mb-1">👦🏾</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Adam</div>
+                        <div class="text-xs font-bold text-slate-600">Bouclé • Courageux</div>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <button type="button" onclick="setPet('🐉 Sparky')" class="tile-choice tile-mint">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-3xl mb-1">🐉</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Dragon Sparky</div>
+                        <div class="text-xs font-bold text-slate-600">Compagnon magique</div>
+                    </button>
+                    <button type="button" onclick="setPet('🐶 Pip')" class="tile-choice tile-peach">
+                        <span class="tile-arrow">↗</span>
+                        <div class="text-3xl mb-1">🐶</div>
+                        <div class="font-game font-bold text-lg text-slate-900">Chien Pip</div>
+                        <div class="text-xs font-bold text-slate-600">Ami fidèle</div>
+                    </button>
+                </div>
+
+                <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-6 text-left">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="font-game text-xl text-sky-900">🗺️ Aperçu de la Quête</h3>
+                        <span class="text-xs sm:text-sm font-extrabold bg-sky-200 text-sky-900 px-3 py-1 rounded-full">
+                            Étape suivante : Test de niveau IA
+                        </span>
+                    </div>
+                    <div id="avatar-adventure-map"></div>
+                </div>
+
+                <button type="button" onclick="switchView('view-placement')" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl sm:text-2xl">
+                    Passer le Test de Niveau IA 🎯 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- Test de niveau IA avant l'entrée dans les mondes -->
+        <section id="view-placement" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <div class="inline-block bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full mb-3">
+                    🎯 Étape 2 • Évaluation IA avant les Mondes
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">
+                    Quel est ton niveau d'anglais ?
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
+                    L'IA analyse tes réponses pour choisir ton point de départ et renforcer tes points faibles.
+                </p>
+
+                <div id="placement-test-box"></div>
+
+                <button type="button" onclick="enterAdventureAfterPlacement()" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl">
+                    🗺️ Entrer dans l'Aventure selon mon Niveau ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- Défi du Monde (Quiz) -->
+        <section id="view-quiz" class="hidden w-full max-w-2xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <div class="inline-block bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full mb-3">
+                    🧠 Défi du Monde
+                </div>
+                <div id="quiz-emoji" class="text-7xl my-3">🐱</div>
+                <h2 id="quiz-question" class="text-2xl sm:text-4xl font-game font-bold text-slate-900 mb-6">
+                    « Cat » = ?
+                </h2>
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                    <button type="button" onclick="answerPreviewQuiz(false)" class="tile-choice tile-peach py-5 text-2xl">🐶</button>
+                    <button type="button" onclick="answerPreviewQuiz(true)" class="tile-choice tile-mint py-5 text-2xl">🐱</button>
+                    <button type="button" onclick="answerPreviewQuiz(false)" class="tile-choice tile-sky py-5 text-2xl">🐟</button>
+                </div>
+
+                <button type="button" onclick="switchView('view-map')" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl">
+                    🗺️ Carte des Mondes
+                </button>
+            </div>
+        </section>
+
+        <!-- Carte des 4 Mondes -->
+        <section id="view-map" class="hidden w-full max-w-5xl mx-auto">
+            <div class="surface-card p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900">🗺️ Les 4 Mondes</h2>
+                        <p id="map-level-banner" class="text-sm font-bold text-sky-800 mt-1">
+                            Niveau : Débutant • Monde assigné : 🌲 Forêt Verte
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="completeCurrentMapWorld()" class="tile-sun border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">✅ Finir Chapitre</button>
+                        <button type="button" onclick="addPreviewStreak()" class="tile-peach border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">+1 🔥</button>
+                    </div>
+                </div>
+
+                <div id="world-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+            </div>
+        </section>
+
+        <!-- Histoire interactive (sans boutons Happy/Sleepy hors contexte) -->
+        <section id="view-story" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full">📖 Touche un mot</span>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="generateNewAIStory()" class="tile-mint border-2 px-4 py-2 rounded-xl font-bold text-sm">🤖 Histoire IA</button>
+                        <button type="button" onclick="speakPreview(document.getElementById('story-english-raw').textContent)" class="tile-sun border-2 px-4 py-2 rounded-xl font-bold text-base">🔊</button>
+                    </div>
+                </div>
+
+                <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-6 mb-5">
+                    <div id="story-visual-emoji" class="text-7xl mb-3">🐉⭐</div>
+                    <p id="story-english-raw" class="hidden">Lumi is a happy dragon!</p>
+                    <p id="story-interactive-line" class="text-2xl sm:text-3xl font-game leading-relaxed text-slate-900">
+                        <span class="vocab-word" onclick="showBanner('🇫🇷 Lumi', '💡')">Lumi</span>
+                        <span class="vocab-word" onclick="showBanner('🇫🇷 est', '💡')">is</span>
+                        <span class="vocab-word" onclick="showBanner('🇫🇷 un dragon content', '💡')">a happy dragon!</span>
+                    </p>
+                </div>
+
+                <div id="story-comprehension-box"></div>
+            </div>
+        </section>
+
+        <!-- Chat audio uniquement avec Lumi -->
+        <section id="view-oral" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <div id="lumi-mascot-large" class="text-8xl mb-4">🐉🎙️</div>
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 mb-6">
+                    <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
+                        "What color is the forest?"
+                    </p>
+                </div>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button type="button" onclick="startOralVoiceExchange()" class="tile-choice tile-mint px-8 py-4 text-lg font-game font-bold">🎙️ Parler</button>
+                    <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="tile-choice tile-sun px-8 py-4 text-lg font-game font-bold">🔊 Écouter</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mini-jeux IA -->
+        <section id="view-games" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-8 text-center">
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-5">🎮 Mini-Jeux Magiques</h2>
+                <div id="mini-memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="./config.js"></script>
+    <script src="./auth.js"></script>
+    <script src="./ai-service.js"></script>
+    <script src="./voice-service.js"></script>
+    <script src="./appfr.js"></script>
 </body>
 </html>

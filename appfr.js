@@ -1,1237 +1,978 @@
-const HELPER_TRANSLATIONS = {
-  fr: {
-    nav_home: 'Accueil',
-    nav_test: 'Niveau',
-    nav_adventure: 'Mondes',
-    nav_drills: 'Express',
-    nav_trophies: 'Trophées',
-    nav_style: 'Style',
-    step1: '🌐 Langue',
-    step2: '📝 Test',
-    step3: '🚪 Portes',
-    praise_words: ['Bravo !', 'Super !', 'Génial !', 'Top !', 'Champion !'],
-    translate_btn: '🌐 Indice'
-  },
-  ar: {
-    nav_home: 'الرئيسية',
-    nav_test: 'المستوى',
-    nav_adventure: 'العوالم',
-    nav_drills: 'سريع',
-    nav_trophies: 'الأوسمة',
-    nav_style: 'المظهر',
-    step1: '🌐 اللغة',
-    step2: '📝 اختبار',
-    step3: '🚪 الأبواب',
-    praise_words: ['برافو!', 'أحسنت!', 'رائع!', 'ممتاز!', 'بطل!'],
-    translate_btn: '🌐 تلميح'
-  },
-  es: {
-    nav_home: 'Inicio',
-    nav_test: 'Nivel',
-    nav_adventure: 'Mundos',
-    nav_drills: 'Exprés',
-    nav_trophies: 'Trofeos',
-    nav_style: 'Estilo',
-    step1: '🌐 Idioma',
-    step2: '📝 Test',
-    step3: '🚪 Puertas',
-    praise_words: ['¡Bravo!', '¡Genial!', '¡Súper!', '¡Top!', '¡Crack!'],
-    translate_btn: '🌐 Pista'
-  },
-  en: {
-    nav_home: 'Home',
-    nav_test: 'Level',
-    nav_adventure: 'Worlds',
-    nav_drills: 'Drills',
-    nav_trophies: 'Trophies',
-    nav_style: 'Style',
-    step1: '🌐 Lang',
-    step2: '📝 Test',
-    step3: '🚪 Gates',
-    praise_words: ['Bravo!', 'Awesome!', 'Super!', 'Great!', 'Star!'],
-    translate_btn: '🌐 Hint'
-  }
+/* =====================================================================
+   LOGIQUE PRINCIPALE CURIOFUN • ENGLISHQUEST
+===================================================================== */
+
+const STORAGE_KEY_CURIOFUN =
+    (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.progress)
+        ? APP_CONFIG.storageKeys.progress
+        : 'curiofun_progress_v1';
+
+function getTodayDateKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateKey() {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const y = yesterday.getFullYear();
+    const m = String(yesterday.getMonth() + 1).padStart(2, '0');
+    const d = String(yesterday.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+const appState = {
+    role: 'child',
+    username: 'Lina',
+    avatar: '👧🏽',
+    pet: '🐉 Sparky',
+    streak: 1,
+    lastActiveDate: getTodayDateKey(),
+    stars: 6,
+    coins: 80,
+    level: 'Débutant (5e • 6e)',
+    recommendedStartWorldId: 1,
+    weakTopics: ['animaux', 'couleurs'],
+    unlockedWorldIds: [1],
+    completedWorldIds: [],
+    activeWorldId: 1,
+    currentStoryQuestion: null,
+    currentWorldQuestions: [],
+    currentWorldQuestionIndex: 0
 };
 
-const LEVEL_PROFILES = {
-  starter: { id: 'starter', label: 'A1', badge: '🌱', color: '#10B981', xpMultiplier: 1 },
-  explorer: { id: 'explorer', label: 'A1+', badge: '🧭', color: '#00A8CC', xpMultiplier: 1.25 },
-  adventurer: { id: 'adventurer', label: 'A2', badge: '⚡', color: '#F97316', xpMultiplier: 1.5 }
-};
-
-const PLACEMENT_QUESTIONS = [
-  {
-    id: 'p1',
-    skill: '👋 Greet',
-    question: '"Good ______, teacher!"',
-    hint: {
-      fr: 'morning = matin',
-      ar: 'morning = الصباح',
-      es: 'morning = mañana',
-      en: 'Morning time'
-    },
-    choices: ['morning', 'elephant', 'quickly'],
-    answer: 0,
-    points: 1
-  },
-  {
-    id: 'p2',
-    skill: '🌊 Nature',
-    question: 'Salt water giant?',
-    hint: {
-      fr: 'Ocean = océan',
-      ar: 'Ocean = محيط',
-      es: 'Ocean = océano',
-      en: 'Deep blue water'
-    },
-    choices: ['Forest', 'Ocean', 'Mountain'],
-    answer: 1,
-    points: 1
-  },
-  {
-    id: 'p3',
-    skill: '⏳ Past',
-    question: '"Yesterday, Leo ______ home."',
-    hint: {
-      fr: 'go → went',
-      ar: 'go → went',
-      es: 'go → went',
-      en: 'Past of go'
-    },
-    choices: ['go', 'goes', 'went'],
-    answer: 2,
-    points: 2
-  },
-  {
-    id: 'p4',
-    skill: '📍 Place',
-    question: '"Key is ______ the tree."',
-    hint: {
-      fr: 'under = sous',
-      ar: 'under = تحت',
-      es: 'under = bajo',
-      en: 'Below position'
-    },
-    choices: ['under', 'brightly', 'happy'],
-    answer: 0,
-    points: 2
-  }
+const AVATAR_CHARACTERS = [
+    { emoji: '👧🏽', name: 'Maya', vibe: 'Tresses • Curieuse' },
+    { emoji: '👦🏻', name: 'Léo', vibe: 'Blond • Énergique' },
+    { emoji: '👧🏻', name: 'Chloé', vibe: 'Créative • Rêveuse' },
+    { emoji: '👦🏾', name: 'Adam', vibe: 'Bouclé • Courageux' },
+    { emoji: '🧒🏼', name: 'Sam', vibe: 'Malin • Joueur' },
+    { emoji: '👧🏾', name: 'Noor', vibe: 'Souriante • Exploratrice' },
+    { emoji: '🧒🏽', name: 'Yanis', vibe: 'Observateur • Calme' },
+    { emoji: '👧🏼', name: 'Zoé', vibe: 'Joyeuse • Astucieuse' }
 ];
 
-const WORLDS_DATA = [
-  {
-    id: 1,
-    slug: 'whispering-woods',
-    name: 'Whispering Woods',
-    theme: 'valley',
-    badge: '🌿',
-    sceneArt: ['🌲', '🍄', '🦋', '🌻', '🐿️'],
-    doorName: 'Oceanic Gate',
-    requiredGems: 2,
-    unlocked: true,
-    challengesByLevel: {
-      starter: [
-        {
-          id: 'w1-s1',
-          icon: '🐶',
-          title: 'Pet Sound',
-          prompt: '"Woof!" 🐾',
-          hint: { fr: 'A dog = chien', ar: 'A dog = كلب', es: 'A dog = perro', en: 'Barks' },
-          choices: ['A dog', 'A fish', 'A bird'],
-          answer: 0,
-          gems: 1,
-          xp: 50
-        },
-        {
-          id: 'w1-s2',
-          icon: '🍃',
-          title: 'Spring Leaf',
-          prompt: 'Leaf color? 🌿',
-          hint: { fr: 'Green = vert', ar: 'Green = أخضر', es: 'Green = verde', en: 'Emerald' },
-          choices: ['Blue', 'Green', 'Red'],
-          answer: 1,
-          gems: 1,
-          xp: 60
-        },
-        {
-          id: 'w1-s3',
-          icon: '🏃',
-          title: 'Fast Move',
-          prompt: 'Fast feet? 💨',
-          hint: { fr: 'Run = courir', ar: 'Run = يركض', es: 'Run = correr', en: 'Sprint' },
-          choices: ['Sleep', 'Run', 'Read'],
-          answer: 1,
-          gems: 1,
-          xp: 70
-        }
-      ],
-      explorer: [
-        {
-          id: 'w1-e1',
-          icon: '🐿️',
-          title: 'Tree Leap',
-          prompt: 'Squirrel can ______.',
-          hint: { fr: 'jump = sauter', ar: 'jump = يقفز', es: 'jump = saltar', en: 'Leap' },
-          choices: ['jump', 'swim', 'drive'],
-          answer: 0,
-          gems: 1,
-          xp: 60
-        },
-        {
-          id: 'w1-e2',
-          icon: '🌅',
-          title: 'Daytime',
-          prompt: '"______ the morning"',
-          hint: { fr: 'in the morning', ar: 'in the morning', es: 'in the morning', en: 'Use "in"' },
-          choices: ['in', 'on', 'at'],
-          answer: 0,
-          gems: 1,
-          xp: 70
-        },
-        {
-          id: 'w1-e3',
-          icon: '🔔',
-          title: 'Opposite',
-          prompt: 'Quiet ↔ ______',
-          hint: { fr: 'noisy = bruyant', ar: 'noisy = صاخب', es: 'noisy = ruidoso', en: 'Loud' },
-          choices: ['noisy', 'soft', 'tiny'],
-          answer: 0,
-          gems: 1,
-          xp: 80
-        }
-      ],
-      adventurer: [
-        {
-          id: 'w1-a1',
-          icon: '🗺️',
-          title: 'Treasure Map',
-          prompt: '"She ______ a map."',
-          hint: { fr: 'find → found', ar: 'find → found', es: 'find → found', en: 'Past of find' },
-          choices: ['found', 'finded', 'finding'],
-          answer: 0,
-          gems: 1,
-          xp: 75
-        },
-        {
-          id: 'w1-a2',
-          icon: '✨',
-          title: 'Word Clue',
-          prompt: '"Curious" = ?',
-          hint: { fr: 'curieux', ar: 'فضولي', es: 'curioso', en: 'Eager to know' },
-          choices: ['Eager to know', 'Sleepy', 'Hungry'],
-          answer: 0,
-          gems: 1,
-          xp: 85
-        },
-        {
-          id: 'w1-a3',
-          icon: '🌉',
-          title: 'River Path',
-          prompt: '"Walk ______ the bridge"',
-          hint: { fr: 'across = à travers', ar: 'across = عبر', es: 'across = a través', en: 'Cross over' },
-          choices: ['across', 'underneath', 'inside'],
-          answer: 0,
-          gems: 1,
-          xp: 95
-        }
-      ]
+const mapWorldsConfig = [
+    {
+        id: 1,
+        key: 'prairie-soleil',
+        badge: '1',
+        title: 'Forêt Verte',
+        icon: '🌲',
+        btnClass: 'btn-emerald',
+        targetView: 'view-story',
+        topic: 'animaux et nature',
+        summary: 'Explore les arbres magiques, rencontre les animaux et découvre leurs noms en anglais.'
+    },
+    {
+        id: 2,
+        key: 'cascade-cristal',
+        badge: '2',
+        title: 'Cascade Bleue',
+        icon: '💧',
+        btnClass: 'btn-blue',
+        targetView: 'view-quiz',
+        topic: 'couleurs et météo',
+        summary: 'Traverse la rivière scintillante en répondant aux défis de couleurs et d’eau.'
+    },
+    {
+        id: 3,
+        key: 'sommets-etoiles',
+        badge: '3',
+        title: 'Sommets Étoilés',
+        icon: '🌙',
+        btnClass: 'btn-pink',
+        targetView: 'view-oral',
+        topic: 'expressions orales et émotions',
+        summary: 'Grimpe sous les étoiles et discute à voix haute avec Lumi.'
+    },
+    {
+        id: 4,
+        key: 'chateau-nuages',
+        badge: '4',
+        title: 'Château Soleil',
+        icon: '👑',
+        btnClass: 'btn-gold',
+        targetView: 'view-games',
+        topic: 'vocabulaire complet et mini-jeux',
+        summary: 'Affronte les épreuves finales et les jeux magiques au sommet des nuages.'
     }
-  },
-  {
-    id: 2,
-    slug: 'coral-sea',
-    name: 'Coral Sea',
-    theme: 'ocean',
-    badge: '🌊',
-    sceneArt: ['🐠', '🐙', '🪸', '🐚', '🐬'],
-    doorName: 'Ember Gate',
-    requiredGems: 2,
-    unlocked: false,
-    challengesByLevel: {
-      starter: [
-        {
-          id: 'w2-s1',
-          icon: '🐬',
-          title: 'Sea Friend',
-          prompt: 'Ocean + fins? 🌊',
-          hint: { fr: 'A dolphin = dauphin', ar: 'A dolphin = دولفين', es: 'A dolphin = delfín', en: 'Ocean mammal' },
-          choices: ['A dolphin', 'A horse', 'A cat'],
-          answer: 0,
-          gems: 1,
-          xp: 70
-        },
-        {
-          id: 'w2-s2',
-          icon: '🌧️',
-          title: 'Weather',
-          prompt: 'Rain drops = ______',
-          hint: { fr: 'rainy = pluvieux', ar: 'rainy = ممطر', es: 'rainy = lluvioso', en: 'Umbrella weather' },
-          choices: ['rainy', 'sunny', 'snowy'],
-          answer: 0,
-          gems: 1,
-          xp: 80
-        }
-      ],
-      explorer: [
-        {
-          id: 'w2-e1',
-          icon: '🗼',
-          title: 'Lighthouse',
-          prompt: '"Look ______ the light!"',
-          hint: { fr: 'Look at', ar: 'Look at', es: 'Look at', en: 'Look + at' },
-          choices: ['at', 'to', 'with'],
-          answer: 0,
-          gems: 1,
-          xp: 80
-        },
-        {
-          id: 'w2-e2',
-          icon: '🐋',
-          title: 'Whale Size',
-          prompt: 'Big whale = ______',
-          hint: { fr: 'Huge = immense', ar: 'Huge = ضخم', es: 'Huge = enorme', en: 'Giant' },
-          choices: ['Huge', 'Small', 'Quiet'],
-          answer: 0,
-          gems: 1,
-          xp: 90
-        }
-      ],
-      adventurer: [
-        {
-          id: 'w2-a1',
-          icon: '⛵',
-          title: 'Sail Boat',
-          prompt: '"While we ______..."',
-          hint: { fr: 'were sailing', ar: 'were sailing', es: 'were sailing', en: 'Past continuous' },
-          choices: ['were sailing', 'sail', 'sails'],
-          answer: 0,
-          gems: 1,
-          xp: 95
-        },
-        {
-          id: 'w2-a2',
-          icon: '💡',
-          title: 'Night Light',
-          prompt: '"Beacon" = ?',
-          hint: { fr: 'lumière guide', ar: 'ضوء إرشادي', es: 'luz guía', en: 'Guiding light' },
-          choices: ['Guiding light', 'Barrel', 'Sand'],
-          answer: 0,
-          gems: 1,
-          xp: 105
-        }
-      ]
-    }
-  },
-  {
-    id: 3,
-    slug: 'ember-peak',
-    name: 'Ember Peak',
-    theme: 'summit',
-    badge: '☀️',
-    sceneArt: ['☀️', '💎', '⭐', '🦅', '🏔️'],
-    doorName: 'Grand Summit',
-    requiredGems: 0,
-    unlocked: false,
-    challengesByLevel: {
-      starter: [
-        {
-          id: 'w3-s1',
-          icon: '⭐',
-          title: 'Night Sky',
-          prompt: 'Moon + ______ 🌙',
-          hint: { fr: 'stars = étoiles', ar: 'stars = نجوم', es: 'stars = estrellas', en: 'Twinkling lights' },
-          choices: ['stars', 'shoes', 'tables'],
-          answer: 0,
-          gems: 1,
-          xp: 90
-        }
-      ],
-      explorer: [
-        {
-          id: 'w3-e1',
-          icon: '🦊',
-          title: 'Plural',
-          prompt: '2 ______ 🦊🦊',
-          hint: { fr: 'fox → foxes', ar: 'fox → foxes', es: 'fox → foxes', en: 'Add -es' },
-          choices: ['foxes', 'foxs', 'foxies'],
-          answer: 0,
-          gems: 1,
-          xp: 100
-        }
-      ],
-      adventurer: [
-        {
-          id: 'w3-a1',
-          icon: '💎',
-          title: 'Crystal Key',
-          prompt: '"If you ______ it..."',
-          hint: { fr: 'bring (présent)', ar: 'bring', es: 'bring (presente)', en: 'Present simple' },
-          choices: ['bring', 'brought', 'bringing'],
-          answer: 0,
-          gems: 1,
-          xp: 120
-        }
-      ]
-    }
-  }
 ];
 
-const EXPRESS_ENGLISH_DRILLS = [
-  {
-    id: 'ex-en-1',
-    icon: '🔑',
-    tag: 'VOCAB',
-    title: 'Door Key',
-    prompt: 'Unlock door? 🚪',
-    hint: { fr: 'A key = clé', ar: 'A key = مفتاح', es: 'A key = llave', en: 'In the lock' },
-    choices: ['A key', 'A spoon', 'A pillow'],
-    answer: 0,
-    xp: 45,
-    gems: 1
-  },
-  {
-    id: 'ex-en-2',
-    icon: '💬',
-    tag: 'GRAMMAR',
-    title: 'Team Pronoun',
-    prompt: '"Mia & I" → ______',
-    hint: { fr: 'We = nous', ar: 'We = نحن', es: 'We = nosotros', en: 'Group + me' },
-    choices: ['We', 'He', 'It'],
-    answer: 0,
-    xp: 50,
-    gems: 1
-  },
-  {
-    id: 'ex-en-3',
-    icon: '⚖️',
-    tag: 'MEANING',
-    title: 'Ancient ↔ ?',
-    prompt: 'Opposite of "ancient"?',
-    hint: { fr: 'Modern = moderne', ar: 'Modern = حديث', es: 'Modern = moderno', en: 'New era' },
-    choices: ['Modern', 'Heavy', 'Loud'],
-    answer: 0,
-    xp: 55,
-    gems: 1
-  }
-];
+function syncProgress() {
+    try {
+        localStorage.setItem(STORAGE_KEY_CURIOFUN, JSON.stringify(appState));
 
-const FOX_STYLES = [
-  { id: 'turquoise', name: 'Turquoise', capColor: '#00B4D8', bandColor: '#FFBE0B' },
-  { id: 'coral', name: 'Coral', capColor: '#FF6B35', bandColor: '#FFFBEB' },
-  { id: 'emerald', name: 'Emerald', capColor: '#10B981', bandColor: '#FDE047' },
-  { id: 'violet', name: 'Berry', capColor: '#8B5CF6', bandColor: '#F472B6' }
-];
-
-const state = {
-  page: 'accueil',
-  selectedWorldId: 1,
-  helperLang: 'fr',
-  englishLevel: 'starter',
-  hasTakenTest: false,
-  testIndex: 0,
-  testScore: 0,
-  testSelectedChoice: null,
-  testFinishedSummary: null,
-  worlds: JSON.parse(JSON.stringify(WORLDS_DATA)),
-  completedIds: [],
-  xp: 80,
-  gems: 1,
-  streak: 3,
-  selectedFoxStyleId: 'turquoise',
-  activeChallenge: null,
-  chosenOption: null,
-  showHintInModal: false,
-  doorOpening: false,
-  bannerNotice: '🦊 Ready!'
-};
-
-let praiseTimer = null;
-
-function playCheerSound() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [523.25, 659.25, 783.99].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + idx * 0.09);
-      osc.stop(ctx.currentTime + idx * 0.09 + 0.26);
-    });
-  } catch (_) {}
-}
-
-function triggerConfetti() {
-  const layer = document.getElementById('confetti-layer');
-  if (!layer) return;
-  const colors = ['#FBBF24', '#F97316', '#00A8CC', '#10B981', '#EC4899', '#8B5CF6'];
-  layer.innerHTML = Array.from({ length: 30 })
-    .map(
-      (_, i) =>
-        `<span class="confetti-piece" style="left:${(i * 3.4) % 100}%;animation-delay:${
-          (i % 6) * 0.1
-        }s;background:${colors[i % colors.length]}"></span>`
-    )
-    .join('');
-  setTimeout(() => {
-    layer.innerHTML = '';
-  }, 2200);
-}
-
-function showBravoToast(subText) {
-  const t = HELPER_TRANSLATIONS[state.helperLang] || HELPER_TRANSLATIONS.fr;
-  const toast = document.getElementById('praise-toast');
-  const titleEl = document.getElementById('praise-title');
-  const subEl = document.getElementById('praise-sub');
-  if (!toast || !titleEl || !subEl) return;
-
-  titleEl.textContent = t.praise_words[Math.floor(Math.random() * t.praise_words.length)];
-  subEl.textContent = subText;
-  toast.classList.remove('hidden');
-
-  if (praiseTimer) clearTimeout(praiseTimer);
-  praiseTimer = setTimeout(() => {
-    toast.classList.add('hidden');
-  }, 2000);
-}
-
-function getWorldSceneSvg(theme) {
-  if (theme === 'ocean') {
-    return `
-      <svg viewBox="0 0 220 90" class="scene-banner-svg" aria-hidden="true">
-        <path d="M0 55 Q35 40 70 55 T140 55 T220 55 L220 90 L0 90 Z" fill="rgba(255,255,255,0.22)" />
-        <circle cx="170" cy="26" r="14" fill="#FDE047" opacity="0.85" />
-        <ellipse cx="62" cy="52" rx="14" ry="8" fill="#FFBE0B" />
-        <polygon points="48,52 38,45 38,59" fill="#FFBE0B" />
-      </svg>
-    `;
-  }
-  if (theme === 'summit') {
-    return `
-      <svg viewBox="0 0 220 90" class="scene-banner-svg" aria-hidden="true">
-        <polygon points="30,90 95,24 160,90" fill="rgba(255,255,255,0.22)" />
-        <polygon points="105,90 165,34 220,90" fill="rgba(255,255,255,0.16)" />
-        <circle cx="182" cy="22" r="15" fill="#FEF08A" />
-      </svg>
-    `;
-  }
-  return `
-    <svg viewBox="0 0 220 90" class="scene-banner-svg" aria-hidden="true">
-      <circle cx="180" cy="24" r="14" fill="#FDE047" opacity="0.85" />
-      <polygon points="45,88 72,34 99,88" fill="rgba(255,255,255,0.22)" />
-      <polygon points="95,88 126,26 157,88" fill="rgba(255,255,255,0.28)" />
-    </svg>
-  `;
-}
-
-function getFoxSvg(styleConfig, mood = 'happy') {
-  return `
-    <div class="fox-avatar-box mood-${mood}" onclick="onFoxClick()">
-      <svg viewBox="0 0 160 160" class="fox-svg-graphic">
-        <ellipse cx="80" cy="144" rx="44" ry="8" fill="rgba(18,52,90,0.12)" />
-        <polygon points="32,62 20,18 62,42" fill="#FF6B35" stroke="#D94E1F" stroke-width="3" />
-        <polygon points="36,54 28,28 54,44" fill="#FFE8D6" />
-        <polygon points="128,62 140,18 98,42" fill="#FF6B35" stroke="#D94E1F" stroke-width="3" />
-        <polygon points="124,54 132,28 106,44" fill="#FFE8D6" />
-        <ellipse cx="80" cy="88" rx="54" ry="46" fill="#FF6B35" />
-        <path d="M 28 92 Q 52 84 80 112 Q 108 84 132 92 Q 124 134 80 134 Q 36 134 28 92 Z" fill="#FFFFFF" />
-        <path d="M 48 48 Q 80 30 112 48 Z" fill="${styleConfig.capColor}" />
-        <rect x="42" y="46" width="76" height="8" rx="4" fill="${styleConfig.bandColor}" />
-        <g class="fox-eyes-anim">
-          <circle cx="60" cy="78" r="7" fill="#1E293B" />
-          <circle cx="62" cy="76" r="2.5" fill="#FFFFFF" />
-          <circle cx="100" cy="78" r="7" fill="#1E293B" />
-          <circle cx="102" cy="76" r="2.5" fill="#FFFFFF" />
-        </g>
-        <ellipse cx="80" cy="96" rx="8" ry="6" fill="#1E293B" />
-        <ellipse cx="82" cy="94" rx="2.5" ry="1.5" fill="#FFFFFF" />
-        <path d="M 68 108 Q 80 118 92 108" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" />
-      </svg>
-    </div>
-  `;
-}
-
-function getLevelProfile() {
-  return LEVEL_PROFILES[state.englishLevel] || LEVEL_PROFILES.starter;
-}
-
-function getActiveFoxStyle() {
-  return FOX_STYLES.find((s) => s.id === state.selectedFoxStyleId) || FOX_STYLES[0];
-}
-
-function getCurrentWorld() {
-  return state.worlds.find((w) => w.id === state.selectedWorldId) || state.worlds[0];
-}
-
-function getWorldChallenges(world) {
-  return world.challengesByLevel[state.englishLevel] || world.challengesByLevel.starter;
-}
-
-function setPage(targetPage, message) {
-  state.page = targetPage;
-  if (message) state.bannerNotice = message;
-  render();
-}
-
-function startLevelTest() {
-  state.testIndex = 0;
-  state.testScore = 0;
-  state.testSelectedChoice = null;
-  state.testFinishedSummary = null;
-  state.page = 'test';
-  state.bannerNotice = '📝 Test';
-  render();
-}
-
-function handleTestAnswer(choiceIdx) {
-  if (state.testSelectedChoice !== null) return;
-  state.testSelectedChoice = choiceIdx;
-  render();
-
-  const q = PLACEMENT_QUESTIONS[state.testIndex];
-  const earned = choiceIdx === q.answer ? q.points : 0;
-  const nextScore = state.testScore + earned;
-
-  if (choiceIdx === q.answer) {
-    playCheerSound();
-    showBravoToast(`+${q.points} pts`);
-  }
-
-  setTimeout(() => {
-    state.testScore = nextScore;
-    state.testSelectedChoice = null;
-
-    if (state.testIndex + 1 < PLACEMENT_QUESTIONS.length) {
-      state.testIndex += 1;
-    } else {
-      let detected = 'starter';
-      if (nextScore >= 5) detected = 'adventurer';
-      else if (nextScore >= 2) detected = 'explorer';
-
-      state.englishLevel = detected;
-      state.hasTakenTest = true;
-      state.xp += 50;
-      state.testFinishedSummary = {
-        score: nextScore,
-        maxScore: 6,
-        levelId: detected
-      };
-      triggerConfetti();
-      playCheerSound();
-      showBravoToast(`${LEVEL_PROFILES[detected].label} +50 ⚡`);
-      state.bannerNotice = `${LEVEL_PROFILES[detected].badge} ${LEVEL_PROFILES[detected].label}`;
-    }
-    render();
-  }, 600);
-}
-
-function goToWorldPage(worldId) {
-  const world = state.worlds.find((w) => w.id === worldId);
-  if (!world) return;
-  if (!world.unlocked) {
-    state.bannerNotice = `🔒 ${world.name}`;
-    render();
-    return;
-  }
-  state.selectedWorldId = world.id;
-  state.page = 'monde';
-  state.bannerNotice = `${world.badge} ${world.name}`;
-  render();
-}
-
-function openChallengeById(challengeId) {
-  let found = EXPRESS_ENGLISH_DRILLS.find((d) => d.id === challengeId);
-  if (!found) {
-    for (const w of state.worlds) {
-      const list = getWorldChallenges(w);
-      const hit = list.find((c) => c.id === challengeId);
-      if (hit) {
-        found = hit;
-        break;
-      }
-    }
-  }
-  if (!found) return;
-  state.activeChallenge = found;
-  state.chosenOption = null;
-  state.showHintInModal = state.helperLang !== 'en';
-  renderModal();
-}
-
-function closeChallengeModal() {
-  state.activeChallenge = null;
-  state.chosenOption = null;
-  renderModal();
-}
-
-function toggleModalHint() {
-  state.showHintInModal = !state.showHintInModal;
-  renderModal();
-}
-
-function handleChallengeAnswer(idx) {
-  const ch = state.activeChallenge;
-  if (!ch) return;
-  state.chosenOption = idx;
-  renderModal();
-
-  if (idx === ch.answer) {
-    const firstTime = !state.completedIds.includes(ch.id);
-    const adaptedXp = Math.round(ch.xp * getLevelProfile().xpMultiplier);
-
-    if (firstTime) {
-      state.completedIds.push(ch.id);
-      state.xp += adaptedXp;
-      state.gems += ch.gems;
-      state.bannerNotice = `+${adaptedXp} ⚡ • +${ch.gems} 💎`;
-      showBravoToast(`+${adaptedXp} ⚡ • +${ch.gems} 💎`);
-    } else {
-      showBravoToast('Replay ★');
-    }
-    triggerConfetti();
-    playCheerSound();
-    renderHeaderAndSidebar();
-
-    setTimeout(() => {
-      closeChallengeModal();
-      render();
-    }, 700);
-  } else {
-    state.bannerNotice = '💡 Try hint';
-    renderHeaderAndSidebar();
-  }
-}
-
-function handleOpenDoorToNextWorld() {
-  const currentWorld = getCurrentWorld();
-  const idx = state.worlds.findIndex((w) => w.id === currentWorld.id);
-  const nextWorld = state.worlds[idx + 1];
-  const challenges = getWorldChallenges(currentWorld);
-  const doneCount = challenges.filter((c) => state.completedIds.includes(c.id)).length;
-  const canUnlock =
-    nextWorld &&
-    !nextWorld.unlocked &&
-    doneCount === challenges.length &&
-    state.gems >= currentWorld.requiredGems;
-
-  if (!canUnlock) return;
-  state.doorOpening = true;
-  state.gems -= currentWorld.requiredGems;
-  render();
-
-  setTimeout(() => {
-    nextWorld.unlocked = true;
-    state.doorOpening = false;
-    state.selectedWorldId = nextWorld.id;
-    state.page = 'monde';
-    triggerConfetti();
-    playCheerSound();
-    showBravoToast(`${nextWorld.badge} ${nextWorld.name}`);
-    state.bannerNotice = `${nextWorld.badge} ${nextWorld.name}`;
-    render();
-  }, 850);
-}
-
-function selectFoxStyle(styleId) {
-  state.selectedFoxStyleId = styleId;
-  const st = getActiveFoxStyle();
-  state.bannerNotice = `🎨 ${st.name}`;
-  playCheerSound();
-  render();
-}
-
-function onFoxClick() {
-  state.bannerNotice = `🦊 ${getLevelProfile().label}`;
-  renderHeaderAndSidebar();
-}
-
-function renderModal() {
-  const backdrop = document.getElementById('challenge-modal');
-  if (!backdrop) return;
-
-  if (!state.activeChallenge) {
-    backdrop.classList.add('hidden');
-    return;
-  }
-
-  backdrop.classList.remove('hidden');
-  const ch = state.activeChallenge;
-  const t = HELPER_TRANSLATIONS[state.helperLang] || HELPER_TRANSLATIONS.fr;
-
-  document.getElementById('modal-pill').textContent = `${ch.icon || '✨'} ${ch.title}`;
-  document.getElementById('modal-translate-btn').textContent = t.translate_btn;
-  document.getElementById('modal-prompt').textContent = ch.prompt;
-
-  const hintEl = document.getElementById('modal-helper-hint');
-  const hintText = ch.hint?.[state.helperLang] || ch.hint?.en || '';
-  if (state.showHintInModal && hintText) {
-    hintEl.textContent = hintText;
-    hintEl.classList.remove('hidden');
-  } else {
-    hintEl.classList.add('hidden');
-  }
-
-  const optionsEl = document.getElementById('modal-options');
-  optionsEl.innerHTML = ch.choices
-    .map((choice, idx) => {
-      let cls = '';
-      if (state.chosenOption === idx) {
-        cls = idx === ch.answer ? 'correct' : 'wrong';
-      }
-      return `<button class="cf-option-btn ${cls}" type="button" onclick="handleChallengeAnswer(${idx})">${choice}</button>`;
-    })
-    .join('');
-}
-
-function renderHeaderAndSidebar() {
-  const level = getLevelProfile();
-  const t = HELPER_TRANSLATIONS[state.helperLang] || HELPER_TRANSLATIONS.fr;
-
-  document.getElementById('level-badge-icon').textContent = level.badge;
-  document.getElementById('level-badge-label').textContent = level.label;
-  document.getElementById('hud-streak').textContent = `${state.streak}d`;
-  document.getElementById('hud-xp').textContent = state.xp;
-  document.getElementById('hud-gems').textContent = state.gems;
-  document.getElementById('banner-notice').textContent = state.bannerNotice;
-
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n');
-    if (t[key]) el.textContent = t[key];
-  });
-
-  document.querySelectorAll('.cf-nav-btn').forEach((btn) => {
-    const p = btn.getAttribute('data-page');
-    const active = p === state.page || (p === 'aventure' && state.page === 'monde');
-    btn.classList.toggle('active', active);
-  });
-
-  document.getElementById('sidebar-fox-container').innerHTML = getFoxSvg(
-    getActiveFoxStyle(),
-    state.hasTakenTest ? 'celebrate' : 'happy'
-  );
-}
-
-function renderPage() {
-  const container = document.getElementById('page-container');
-  const level = getLevelProfile();
-  const t = HELPER_TRANSLATIONS[state.helperLang] || HELPER_TRANSLATIONS.fr;
-  const currentWorld = getCurrentWorld();
-
-  if (state.page === 'accueil') {
-    const worldsCardsHtml = state.worlds
-      .map((world) => {
-        const list = getWorldChallenges(world);
-        const done = list.filter((c) => state.completedIds.includes(c.id)).length;
-        return `
-          <button
-            class="portal-card theme-${world.theme} ${world.unlocked ? 'unlocked' : 'locked'}"
-            type="button"
-            onclick="goToWorldPage(${world.id})"
-          >
-            <div class="portal-card-top">
-              <span class="portal-emoji float-icon">${world.unlocked ? world.badge : '🔒'}</span>
-              <span class="portal-status">${world.unlocked ? `${done}/${list.length}` : '🔒'}</span>
-            </div>
-            <h3>${world.name}</h3>
-            <div class="mini-art-row">${world.sceneArt.map((a) => `<span>${a}</span>`).join('')}</div>
-            <span class="portal-action-link">${world.unlocked ? '▶ Play' : '🔒 Gate'}</span>
-          </button>
-        `;
-      })
-      .join('');
-
-    container.innerHTML = `
-      <section class="page-home">
-        <div class="home-hero">
-          ${getWorldSceneSvg('valley')}
-          <div class="hero-deco-strip">
-            <span class="float-icon d1">🌈</span>
-            <span class="float-icon d2">✨</span>
-            <span class="float-icon d3">💎</span>
-          </div>
-          <div>
-            <span class="home-kicker">✨ ENGLISH QUEST</span>
-            <h1>Explore &amp; Unlock</h1>
-            <div class="home-cta-row">
-              <button class="btn-amber-3d" type="button" onclick="startLevelTest()">
-                📝 ${level.badge} ${level.label}
-              </button>
-              <button class="btn-primary-3d" type="button" onclick="goToWorldPage(${currentWorld.id})">
-                ${currentWorld.badge} ${currentWorld.name} →
-              </button>
-            </div>
-          </div>
-          ${getFoxSvg(getActiveFoxStyle(), 'celebrate')}
-        </div>
-
-        <div class="steps-guide-grid">
-          <div class="guide-step-card c-sky">
-            <span class="guide-step-num">01</span>
-            <strong>${t.step1}</strong>
-          </div>
-          <div class="guide-step-card c-mint">
-            <span class="guide-step-num">02</span>
-            <strong>${t.step2}</strong>
-          </div>
-          <div class="guide-step-card c-sun">
-            <span class="guide-step-num">03</span>
-            <strong>${t.step3}</strong>
-          </div>
-        </div>
-
-        <div class="home-worlds-grid">${worldsCardsHtml}</div>
-      </section>
-    `;
-    return;
-  }
-
-  if (state.page === 'test') {
-    if (!state.testFinishedSummary) {
-      const q = PLACEMENT_QUESTIONS[state.testIndex];
-      const dotsHtml = PLACEMENT_QUESTIONS.map(
-        (_, idx) =>
-          `<span class="step-dot ${
-            idx < state.testIndex ? 'done' : idx === state.testIndex ? 'active' : ''
-          }"></span>`
-      ).join('');
-      const hintText = q.hint?.[state.helperLang] || q.hint?.en || '';
-
-      container.innerHTML = `
-        <section class="page-test">
-          <div class="page-topbar-inline">
-            <h1>📝 ${state.testIndex + 1}/${PLACEMENT_QUESTIONS.length}</h1>
-            <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
-          </div>
-          <div class="test-card">
-            <div class="test-progress-row">
-              <span class="test-skill-tag">${q.skill}</span>
-              <span>+${q.points} ⚡</span>
-            </div>
-            <div class="test-step-dots">${dotsHtml}</div>
-            <h2>${q.question}</h2>
-            ${hintText ? `<div class="helper-box-inline">💡 ${hintText}</div>` : ''}
-            <div class="cf-modal-options">
-              ${q.choices
-                .map((c, idx) => {
-                  let cls = '';
-                  if (state.testSelectedChoice === idx) {
-                    cls = idx === q.answer ? 'correct' : 'wrong';
-                  }
-                  return `<button class="cf-option-btn ${cls}" type="button" onclick="handleTestAnswer(${idx})">${c}</button>`;
-                })
-                .join('')}
-            </div>
-          </div>
-        </section>
-      `;
-    } else {
-      const resProfile = LEVEL_PROFILES[state.testFinishedSummary.levelId];
-      container.innerHTML = `
-        <section class="page-test">
-          <div class="page-topbar-inline">
-            <h1>🏆 ${resProfile.badge} ${resProfile.label}</h1>
-            <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
-          </div>
-          <div class="test-result-card">
-            <span class="result-badge">${resProfile.badge} ${resProfile.label}</span>
-            <h2>${state.testFinishedSummary.score} / ${state.testFinishedSummary.maxScore} • +50 ⚡</h2>
-            <div class="home-cta-row">
-              <button class="btn-primary-3d" type="button" onclick="goToWorldPage(${currentWorld.id})">
-                ${currentWorld.badge} Go →
-              </button>
-              <button class="btn-secondary-3d" type="button" onclick="startLevelTest()">↻</button>
-            </div>
-          </div>
-        </section>
-      `;
-    }
-    return;
-  }
-
-  if (state.page === 'aventure') {
-    const rowsHtml = state.worlds
-      .map((world) => {
-        const list = getWorldChallenges(world);
-        const done = list.filter((c) => state.completedIds.includes(c.id)).length;
-        return `
-          <div class="adventure-row theme-${world.theme}">
-            <div class="adventure-row-left">
-              <div class="adventure-badge float-icon">${world.unlocked ? world.badge : '🔒'}</div>
-              <div>
-                <span class="world-index">W${world.id}</span>
-                <h2>${world.name}</h2>
-                <div class="mini-art-row">${world.sceneArt.map((a) => `<span>${a}</span>`).join('')}</div>
-              </div>
-            </div>
-            <div class="adventure-row-right">
-              <span class="progress-chip">${done}/${list.length} ⭐</span>
-              <button
-                class="btn-primary-3d"
-                type="button"
-                ${!world.unlocked ? 'disabled' : ''}
-                onclick="goToWorldPage(${world.id})"
-              >
-                ${world.unlocked ? '▶' : '🔒'}
-              </button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-
-    container.innerHTML = `
-      <section class="page-adventure">
-        <div class="page-topbar-inline">
-          <h1>🗺️ ${level.badge} ${level.label}</h1>
-          <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
-        </div>
-        <div class="adventure-list">${rowsHtml}</div>
-      </section>
-    `;
-    return;
-  }
-
-  if (state.page === 'monde') {
-    const challenges = getWorldChallenges(currentWorld);
-    const doneCount = challenges.filter((c) => state.completedIds.includes(c.id)).length;
-    const worldIdx = state.worlds.findIndex((w) => w.id === currentWorld.id);
-    const nextWorld = state.worlds[worldIdx + 1];
-
-    const trailTilesHtml = challenges
-      .map((ch, index) => {
-        const isDone = state.completedIds.includes(ch.id);
-        const isAvailable = index === 0 || state.completedIds.includes(challenges[index - 1].id);
-        const adaptedXp = Math.round(ch.xp * level.xpMultiplier);
-        const stagger = index % 2 === 0 ? 'stagger-left' : 'stagger-right';
-        const statusCls = isDone ? 'is-done' : isAvailable ? 'is-ready' : 'is-locked';
-
-        return `
-          <div class="challenge-tile ${stagger} ${statusCls}">
-            <div class="tile-head">
-              <span>${ch.icon} #${index + 1}</span>
-              <span>${isDone ? '✓' : `+${ch.gems}💎 +${adaptedXp}⚡`}</span>
-            </div>
-            <h3>${ch.title}</h3>
-            <p class="quest-prompt-big">${ch.prompt}</p>
-            <button
-              class="btn-primary-3d"
-              type="button"
-              ${!isAvailable ? 'disabled' : ''}
-              onclick="openChallengeById('${ch.id}')"
-            >
-              ${isDone ? '↻' : isAvailable ? '▶' : '🔒'}
-            </button>
-          </div>
-        `;
-      })
-      .join('');
-
-    const canUnlockNext =
-      nextWorld &&
-      !nextWorld.unlocked &&
-      doneCount === challenges.length &&
-      state.gems >= currentWorld.requiredGems;
-
-    const doorHtml = nextWorld
-      ? `
-        <div class="world-door-box ${state.doorOpening ? 'door-shaking' : ''}">
-          <div class="door-visual">
-            <div class="door-panel left ${nextWorld.unlocked ? 'open' : ''}"></div>
-            <div class="door-panel right ${nextWorld.unlocked ? 'open' : ''}"></div>
-            <span class="door-center">${nextWorld.unlocked ? '✨' : '🚪'}</span>
-          </div>
-          <div class="door-details">
-            <span class="door-kicker">🚪 ${currentWorld.doorName}</span>
-            <h2>${nextWorld.badge} ${nextWorld.name}</h2>
-            ${
-              nextWorld.unlocked
-                ? `<button class="btn-primary-3d" type="button" onclick="goToWorldPage(${nextWorld.id})">▶ ${nextWorld.name}</button>`
-                : `<button class="btn-amber-3d" type="button" ${
-                    !canUnlockNext ? 'disabled' : ''
-                  } onclick="handleOpenDoorToNextWorld()">
-                    ${
-                      canUnlockNext
-                        ? `🔓 ${currentWorld.requiredGems} 💎`
-                        : `💎 ${state.gems}/${currentWorld.requiredGems}`
-                    }
-                   </button>`
+        if (
+            typeof APP_CONFIG !== 'undefined' &&
+            APP_CONFIG.backendBaseUrl &&
+            APP_CONFIG.endpoints &&
+            APP_CONFIG.endpoints.progressSync
+        ) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (typeof authState !== 'undefined' && authState.token) {
+                headers['Authorization'] = `Bearer ${authState.token}`;
             }
-          </div>
-        </div>
-      `
-      : '';
 
-    container.innerHTML = `
-      <section class="page-world theme-${currentWorld.theme}">
-        <div class="world-banner">
-          ${getWorldSceneSvg(currentWorld.theme)}
-          <div class="world-floating-art">
-            ${currentWorld.sceneArt
-              .slice(0, 4)
-              .map((art, i) => `<span class="scene-sticker s-${i}">${art}</span>`)
-              .join('')}
-          </div>
-          <div>
-            <button class="btn-back light" type="button" onclick="setPage('aventure')">←</button>
-            <span class="world-pill-badge">W${currentWorld.id} • ${level.label} • ${doneCount}/${challenges.length}</span>
-            <h1>${currentWorld.badge} ${currentWorld.name}</h1>
-          </div>
-        </div>
+            fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.progressSync}`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(appState)
+            }).catch(() => {});
+        }
+    } catch (err) {}
+}
 
-        <div class="trail-container">
-          <svg class="trail-svg-line" viewBox="0 0 100 420" preserveAspectRatio="none">
-            <path
-              d="M 50 15 C 88 85, 12 155, 50 225 C 88 295, 12 355, 50 405"
-              fill="none"
-              stroke="#00A8CC"
-              stroke-width="6"
-              stroke-dasharray="12 10"
-              stroke-linecap="round"
-            />
-          </svg>
-          <div class="world-challenges-trail">${trailTilesHtml}</div>
-        </div>
+function loadProgress() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY_CURIOFUN);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved === 'object') {
+            Object.assign(appState, saved);
+        }
+    } catch (err) {}
+}
 
-        ${doorHtml}
-      </section>
-    `;
-    return;
-  }
+function updateDailyStreakOnInteraction(notifyIncrease = false) {
+    const today = getTodayDateKey();
+    const yesterday = getYesterdayDateKey();
 
-  if (state.page === 'defis') {
-    const drillsHtml = EXPRESS_ENGLISH_DRILLS.map((ex) => {
-      const done = state.completedIds.includes(ex.id);
-      return `
-        <div class="express-card">
-          <div class="card-top-emoji float-icon">${ex.icon}</div>
-          <span class="express-tag">${ex.tag}</span>
-          <h3>${ex.title}</h3>
-          <p class="quest-prompt-big">${ex.prompt}</p>
-          <div class="express-footer">
-            <span>+${ex.xp}⚡ +${ex.gems}💎</span>
-            <button class="btn-primary-3d" type="button" onclick="openChallengeById('${ex.id}')">
-              ${done ? '↻' : '▶'}
+    if (!appState.lastActiveDate) {
+        appState.streak = 1;
+        appState.lastActiveDate = today;
+    } else if (appState.lastActiveDate === today) {
+        if (!appState.streak || appState.streak < 1) {
+            appState.streak = 1;
+        }
+    } else if (appState.lastActiveDate === yesterday) {
+        appState.streak = (appState.streak || 0) + 1;
+        appState.lastActiveDate = today;
+        if (notifyIncrease) {
+            showBanner(`🔥 Flamme ${appState.streak} jours ! Continue comme ça !`, '🔥');
+        }
+    } else {
+        appState.streak = 1;
+        appState.lastActiveDate = today;
+    }
+
+    updateTopBar();
+    syncProgress();
+}
+
+function updateTopBar() {
+    const avatarEl = document.getElementById('top-avatar-display');
+    const nameEl = document.getElementById('top-user-name');
+    const streakEl = document.getElementById('top-streak');
+    const starsEl = document.getElementById('top-stars');
+    const coinsEl = document.getElementById('top-coins');
+
+    if (avatarEl) avatarEl.textContent = appState.avatar;
+    if (nameEl) nameEl.textContent = appState.username;
+    if (streakEl) streakEl.textContent = appState.streak;
+    if (starsEl) starsEl.textContent = appState.stars;
+    if (coinsEl) coinsEl.textContent = appState.coins;
+}
+
+function selectUserRole(role) {
+    appState.role = role;
+    if (typeof authState !== 'undefined') {
+        authState.role = role;
+    }
+    updateDailyStreakOnInteraction(false);
+    showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
+}
+
+async function startAdventureFlow() {
+    updateDailyStreakOnInteraction(false);
+
+    const nameInput = document.getElementById('input-player-name');
+    const passInput = document.getElementById('input-player-pass');
+    const nameVal = nameInput ? nameInput.value.trim() : '';
+    const passVal = passInput ? passInput.value.trim() : '';
+
+    if (nameVal) {
+        appState.username = nameVal;
+    }
+
+    try {
+        if (typeof loginUser === 'function') {
+            await loginUser(appState.username, passVal);
+        }
+    } catch (err) {}
+
+    updateTopBar();
+    syncProgress();
+    showBanner(`Bienvenue ${appState.username} ! 🚀`, '✨');
+    switchView('view-avatar');
+}
+
+function renderCharacterAvatars() {
+    const container = document.getElementById('avatar-characters-grid');
+    if (!container) return;
+
+    const colors = ['btn-orange', 'btn-emerald', 'btn-gold', 'btn-pink'];
+
+    container.innerHTML = AVATAR_CHARACTERS.map((char, idx) => {
+        const isSelected = appState.avatar === char.emoji;
+        const activeRing = isSelected ? 'ring-4 ring-white scale-[1.03]' : 'opacity-95 hover:opacity-100';
+
+        return `
+            <button type="button"
+                onclick="setAvatar('${char.emoji}', '${char.name}', '${char.vibe.replace(/'/g, "\\'")}')"
+                class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
+                <div class="text-5xl leading-none">${char.emoji}</div>
+                <div class="text-base font-bold mt-2">${char.name}</div>
+                <div class="text-[11px] opacity-95 mt-0.5">${char.vibe}</div>
             </button>
-          </div>
-        </div>
-      `;
+        `;
+    }).join('');
+}
+
+function setAvatar(emoji, name, vibe = '') {
+    updateDailyStreakOnInteraction(false);
+    appState.avatar = emoji;
+    if (name) {
+        appState.username = name;
+    }
+    updateTopBar();
+    syncProgress();
+    renderCharacterAvatars();
+    renderInteractiveAdventureMap();
+    showBanner(`${name} ${emoji}${vibe ? ' • ' + vibe : ''}`, '🌟');
+}
+
+function setPet(petText) {
+    updateDailyStreakOnInteraction(false);
+    appState.pet = petText;
+    syncProgress();
+    showBanner(petText, '🐾');
+}
+
+function renderInteractiveAdventureMap() {
+    const mapBox = document.getElementById('avatar-adventure-map');
+    if (!mapBox) return;
+
+    const nodesHtml = mapWorldsConfig.map((world, index) => {
+        const isUnlocked = appState.unlockedWorldIds.includes(world.id);
+        const isCompleted = appState.completedWorldIds.includes(world.id);
+        const isCurrent = appState.activeWorldId === world.id;
+
+        return `
+            <button type="button"
+                onclick="${isUnlocked ? `openWorld(${world.id})` : `showBanner('🔒 Termine le test ou le chapitre précédent !', '🔒')`}"
+                class="relative z-10 flex flex-col items-center p-3 rounded-2xl border-2 transition-all text-center ${
+                    isUnlocked
+                        ? 'bg-emerald-900/90 border-amber-300 hover:-translate-y-1 cursor-pointer shadow-lg'
+                        : 'bg-slate-900/80 border-slate-600 opacity-75 cursor-not-allowed'
+                }">
+                ${isCurrent ? `
+                    <span class="mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950">
+                        ${appState.avatar} Ici
+                    </span>
+                ` : `
+                    <span class="mb-1 text-[11px] font-bold text-emerald-200">
+                        Étape ${index + 1}
+                    </span>
+                `}
+                <div class="text-3xl mb-1">${isUnlocked ? world.icon : '🔒'}</div>
+                <div class="font-game text-sm text-white leading-tight">${world.title}</div>
+                <div class="text-[11px] text-amber-200 mt-0.5">
+                    ${isCompleted ? '⭐ Terminé' : (isUnlocked ? '▶ Accessible' : '🔒 Verrouillé')}
+                </div>
+            </button>
+        `;
     }).join('');
 
-    container.innerHTML = `
-      <section class="page-express">
-        <div class="page-topbar-inline">
-          <h1>🎯 Express</h1>
-          <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
+    mapBox.innerHTML = `
+        <div class="relative rounded-2xl overflow-hidden bg-gradient-to-r from-emerald-900 via-teal-900 to-amber-900/70 p-3 sm:p-4 border border-amber-300/40">
+            <svg viewBox="0 0 800 90" preserveAspectRatio="none" class="hidden sm:block w-full h-7 mb-1" aria-hidden="true">
+                <path d="M 90 55 Q 240 10 310 50 T 510 45 T 710 55"
+                    fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="12 10" stroke-linecap="round" />
+            </svg>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${nodesHtml}
+            </div>
         </div>
-        <div class="express-grid">${drillsHtml}</div>
-      </section>
     `;
-    return;
-  }
+}
 
-  if (state.page === 'trophees') {
-    const trophies = [
-      { id: 't1', icon: '📝', title: 'Test', unlocked: state.hasTakenTest },
-      { id: 't2', icon: '🌱', title: '1st Quest', unlocked: state.completedIds.length >= 1 },
-      { id: 't3', icon: '💎', title: '2+ Gems', unlocked: state.gems >= 2 },
-      { id: 't4', icon: '🌊', title: 'Coral Sea', unlocked: Boolean(state.worlds[1]?.unlocked) }
+// Test de niveau IA avant l'entrée dans les mondes
+const PLACEMENT_TEST_QUESTIONS = [
+    {
+        id: 'q1',
+        topic: 'animaux',
+        prompt: 'Comment dit-on « chat » en anglais ?',
+        choices: ['Cat', 'Dog', 'Bird'],
+        correct: 'Cat'
+    },
+    {
+        id: 'q2',
+        topic: 'couleurs',
+        prompt: 'Quelle couleur correspond à « Green » ?',
+        choices: ['Vert', 'Rouge', 'Jaune'],
+        correct: 'Vert'
+    },
+    {
+        id: 'q3',
+        topic: 'phrases et actions',
+        prompt: 'Que signifie « She jumps over the river » ?',
+        choices: ['Elle saute au-dessus de la rivière', 'Elle dort dans la forêt', 'Elle mange une pomme'],
+        correct: 'Elle saute au-dessus de la rivière'
+    }
+];
+
+function renderPlacementTest() {
+    const container = document.getElementById('placement-test-box');
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement IA</h3>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950">
+                    Niveau détecté : ${appState.level}
+                </span>
+            </div>
+            ${PLACEMENT_TEST_QUESTIONS.map((item, index) => `
+                <div class="p-3 rounded-2xl bg-emerald-900/60">
+                    <p class="font-bold text-white mb-2">${index + 1}. ${item.prompt}</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${item.choices.map(choice => `
+                            <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
+                                <input type="radio" name="placement_${item.id}" value="${choice}" ${index === 0 && choice === 'Cat' ? 'checked' : ''}>
+                                <span>${choice}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('')}
+            <button type="button" onclick="submitPlacementTest()" class="w-full btn-3d btn-gold py-3 text-lg">
+                ✨ Analyser mon Niveau avec l'IA
+            </button>
+            <div id="placement-feedback" class="text-sm font-bold text-amber-200"></div>
+        </div>
+    `;
+}
+
+// Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
+function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) {
+    let startWorldId = 1;
+    let normalizedLevel = 'Débutant (Monde 1 • Forêt Verte)';
+    let unlocked = [1];
+
+    if (correctCount >= 3 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('avanc'))) {
+        startWorldId = 3;
+        normalizedLevel = 'Avancé (Départ Monde 3 • Sommets Étoilés)';
+        unlocked = [1, 2, 3];
+    } else if (correctCount === 2 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('interm'))) {
+        startWorldId = 2;
+        normalizedLevel = 'Intermédiaire (Départ Monde 2 • Cascade Bleue)';
+        unlocked = [1, 2];
+    } else {
+        startWorldId = 1;
+        normalizedLevel = 'Débutant (Départ Monde 1 • Forêt Verte)';
+        unlocked = [1];
+    }
+
+    appState.level = normalizedLevel;
+    appState.recommendedStartWorldId = startWorldId;
+    appState.activeWorldId = startWorldId;
+    appState.unlockedWorldIds = Array.from(new Set([...appState.unlockedWorldIds, ...unlocked]));
+    appState.weakTopics = weakTopics.length ? weakTopics : ['vocabulaire général'];
+}
+
+async function submitPlacementTest() {
+    updateDailyStreakOnInteraction(false);
+
+    const answers = PLACEMENT_TEST_QUESTIONS.map(q => {
+        const selected = document.querySelector(`input[name="placement_${q.id}"]:checked`);
+        const userAnswer = selected ? selected.value : '';
+        return {
+            topic: q.topic,
+            prompt: q.prompt,
+            userAnswer,
+            expectedAnswer: q.correct,
+            isCorrect: userAnswer === q.correct
+        };
+    });
+
+    const correctCount = answers.filter(a => a.isCorrect).length;
+    const detectedWeak = answers.filter(a => !a.isCorrect).map(a => a.topic);
+
+    const fallbackAnalysis = {
+        level: correctCount >= 3 ? 'Avancé' : (correctCount === 2 ? 'Intermédiaire' : 'Débutant'),
+        weakTopics: detectedWeak.length ? detectedWeak : ['vocabulaire anglais'],
+        advice: detectedWeak.length
+            ? `Points faibles repérés : ${detectedWeak.join(', ')}. Le parcours va renforcer ces thèmes.`
+            : 'Très bon niveau ! Tu peux démarrer plus loin sur la carte.'
+    };
+
+    const prompt = `Analyse les réponses de ${appState.username} au test d'anglais : ${JSON.stringify(answers)}.
+Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé","weakTopics":["..."],"advice":"..."}`;
+
+    const analysis = (typeof callAIModelJSON === 'function')
+        ? await callAIModelJSON(prompt, null, fallbackAnalysis)
+        : fallbackAnalysis;
+
+    applyPlacementLevelToAdventure(
+        correctCount,
+        Array.isArray(analysis.weakTopics) ? analysis.weakTopics : fallbackAnalysis.weakTopics,
+        analysis.level || fallbackAnalysis.level
+    );
+
+    appState.stars += correctCount;
+    appState.coins += correctCount * 10;
+
+    updateTopBar();
+    syncProgress();
+    renderWorldCards();
+    renderInteractiveAdventureMap();
+
+    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
+    const feedbackEl = document.getElementById('placement-feedback');
+    if (feedbackEl) {
+        feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
+    }
+
+    showBanner(`Niveau validé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+}
+
+function enterAdventureAfterPlacement() {
+    const targetWorldId = appState.recommendedStartWorldId || appState.activeWorldId || 1;
+    openWorld(targetWorldId);
+}
+
+function renderWorldCards() {
+    const grid = document.getElementById('world-cards-grid');
+    if (!grid) return;
+
+    const levelBanner = document.getElementById('map-level-banner');
+    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
+    if (levelBanner) {
+        levelBanner.textContent = `Niveau : ${appState.level} • Monde assigné : ${startWorld.icon} ${startWorld.title} • À renforcer : ${appState.weakTopics.join(', ')}`;
+    }
+
+    grid.innerHTML = mapWorldsConfig.map(w => {
+        const isUnlocked = appState.unlockedWorldIds.includes(w.id);
+        const isCompleted = appState.completedWorldIds.includes(w.id);
+
+        return `
+            <div onclick="handleWorldCardClick(${w.id})"
+                class="world-card ${isUnlocked ? 'is-unlocked cursor-pointer hover:-translate-y-1.5' : 'is-locked cursor-not-allowed'} transition-all duration-200 rounded-3xl border-4 p-5 shadow-xl flex flex-col justify-between text-center">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-amber-400 text-amber-950 font-game font-bold text-sm px-3 py-0.5 rounded-full">Monde ${w.badge}</span>
+                        <span class="text-xl">${isUnlocked ? (isCompleted ? '⭐⭐⭐' : '🔓') : '🔒'}</span>
+                    </div>
+
+                    <div class="relative w-24 h-24 mx-auto my-3 rounded-3xl bg-emerald-950/50 border-3 border-amber-300 flex items-center justify-center text-6xl">
+                        <span>${w.icon}</span>
+                        ${!isUnlocked ? `
+                            <div class="absolute inset-0 rounded-3xl bg-slate-950/70 flex items-center justify-center text-4xl">
+                                🔒
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <h3 class="font-game font-bold text-2xl text-white">${w.title}</h3>
+                    <p class="text-xs sm:text-sm text-emerald-100 mt-2 leading-snug">${w.summary}</p>
+                </div>
+
+                <div class="mt-5">
+                    ${isUnlocked
+                        ? `<button type="button" onclick="event.stopPropagation(); openWorld(${w.id});" class="w-full btn-3d ${w.btnClass} py-3 text-base">Jouer 🚀</button>`
+                        : `<div class="w-full py-2.5 rounded-2xl bg-slate-800 text-amber-300 font-game text-sm">🔒 Verrouillé</div>`
+                    }
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function openWorld(worldId) {
+    updateDailyStreakOnInteraction(false);
+
+    const world = mapWorldsConfig.find(w => w.id === worldId);
+    if (!world) return;
+
+    if (!appState.unlockedWorldIds.includes(worldId)) {
+        showBanner('🔒 Passe le test de niveau ou termine le chapitre précédent !', '🔒');
+        return;
+    }
+
+    appState.activeWorldId = worldId;
+    document.body.setAttribute('data-world', world.key);
+    syncProgress();
+    showBanner(`${world.icon} ${world.title} (${world.topic})`, '🌍');
+
+    await loadWorldChapterQuestions(world);
+
+    if (world.id === 1) {
+        switchView('view-story');
+        generateNewAIStory();
+    } else if (world.id === 3) {
+        switchView('view-oral');
+        prepareOralPromptForWorld(world);
+    } else if (world.id === 4) {
+        switchView('view-games');
+        await generateAIMiniGame();
+    } else {
+        switchView('view-quiz');
+    }
+}
+
+function handleWorldCardClick(worldId) {
+    openWorld(worldId);
+}
+
+async function loadWorldChapterQuestions(world) {
+    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
+        ? appState.weakTopics.join(', ')
+        : 'vocabulaire de base';
+
+    const fallbackQuestions = [
+        {
+            question: `Dans ${world.title} (${world.topic}), que signifie « Tree » ?`,
+            emoji: '🌲',
+            options: [
+                { label: '🌳 Arbre', isCorrect: true, topic: 'nature' },
+                { label: '🌊 Rivière', isCorrect: false, topic: 'nature' },
+                { label: '⭐ Étoile', isCorrect: false, topic: 'espace' }
+            ]
+        },
+        {
+            question: `Quel mot anglais correspond à « Bleu » pour ${appState.username} ?`,
+            emoji: '💧',
+            options: [
+                { label: '💙 Blue', isCorrect: true, topic: 'couleurs' },
+                { label: '💚 Green', isCorrect: false, topic: 'couleurs' },
+                { label: '🧡 Orange', isCorrect: false, topic: 'couleurs' }
+            ]
+        }
     ];
 
-    container.innerHTML = `
-      <section class="page-trophies">
-        <div class="page-topbar-inline">
-          <h1>🏆</h1>
-          <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
-        </div>
-        <div class="trophies-grid">
-          ${trophies
-            .map(
-              (tr) => `
-                <div class="trophy-card ${tr.unlocked ? 'unlocked' : 'locked'}">
-                  <span class="trophy-icon ${tr.unlocked ? 'float-icon' : ''}">${
-                tr.unlocked ? tr.icon : '🔒'
-              }</span>
-                  <h3>${tr.title}</h3>
-                  <span class="trophy-badge">${tr.unlocked ? '★' : '🔒'}</span>
-                </div>
-              `
-            )
-            .join('')}
-        </div>
-      </section>
-    `;
-    return;
-  }
+    const prompt = `Tu es un professeur d'anglais ludique pour un enfant francophone de 10 ans (${appState.username}, niveau ${appState.level}).
+Monde actuel : "${world.title}" (${world.topic}).
+Points faibles à renforcer : ${weakFocus}.
+Génère un objet JSON avec la clé "questions" contenant 2 questions à choix multiples adaptées :
+{"questions":[{"question":"...","emoji":"...","options":[{"label":"...","isCorrect":true,"topic":"..."},{"label":"...","isCorrect":false,"topic":"..."},{"label":"...","isCorrect":false,"topic":"..."}]}]}`;
 
-  if (state.page === 'style') {
-    const activeStyle = getActiveFoxStyle();
-    container.innerHTML = `
-      <section class="page-style">
-        <div class="page-topbar-inline">
-          <h1>🎨 Foxy</h1>
-          <button class="btn-back" type="button" onclick="setPage('accueil')">←</button>
-        </div>
-        <div class="style-studio">
-          <div class="style-preview-card">
-            ${getFoxSvg(activeStyle, 'celebrate')}
-            <h2>${activeStyle.name}</h2>
-          </div>
-          <div class="style-choices">
-            ${FOX_STYLES.map(
-              (st) => `
-                <button
-                  class="style-option-card ${st.id === state.selectedFoxStyleId ? 'selected' : ''}"
-                  type="button"
-                  onclick="selectFoxStyle('${st.id}')"
-                >
-                  <span class="color-dot" style="background:${st.capColor}"></span>
-                  <strong>${st.name}</strong>
-                </button>
-              `
-            ).join('')}
-          </div>
-        </div>
-      </section>
-    `;
-  }
+    const aiData = (typeof callAIModelJSON === 'function')
+        ? await callAIModelJSON(prompt, null, { questions: fallbackQuestions })
+        : { questions: fallbackQuestions };
+
+    const list = Array.isArray(aiData.questions) && aiData.questions.length
+        ? aiData.questions
+        : fallbackQuestions;
+
+    appState.currentWorldQuestions = list;
+    appState.currentWorldQuestionIndex = 0;
+    renderCurrentWorldQuestion();
 }
 
-function render() {
-  renderHeaderAndSidebar();
-  renderPage();
-  renderModal();
+function renderCurrentWorldQuestion() {
+    const qEmoji = document.getElementById('quiz-emoji');
+    const qTitle = document.getElementById('quiz-question');
+    const qOptions = document.getElementById('quiz-options');
+    const questions = appState.currentWorldQuestions;
+
+    if (!questions || !questions.length || !qTitle || !qOptions) return;
+
+    const current = questions[appState.currentWorldQuestionIndex % questions.length];
+    if (qEmoji && current.emoji) qEmoji.textContent = current.emoji;
+    qTitle.textContent = current.question;
+
+    const btnColors = ['btn-orange', 'btn-emerald', 'btn-blue'];
+    qOptions.innerHTML = (current.options || []).map((opt, idx) => `
+        <button type="button"
+            onclick="answerWorldChapterQuestion(${Boolean(opt.isCorrect)}, '${String(opt.topic || 'vocabulaire').replace(/'/g, "\\'")}')"
+            class="btn-3d ${btnColors[idx % btnColors.length]} py-4 px-2 text-lg sm:text-xl leading-tight">
+            ${opt.label}
+        </button>
+    `).join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('brand-home-btn')?.addEventListener('click', () => {
-    setPage('accueil', '🏠');
-  });
+function answerWorldChapterQuestion(isCorrect, topic = 'vocabulaire') {
+    updateDailyStreakOnInteraction(false);
 
-  document.getElementById('helper-lang-select')?.addEventListener('change', (e) => {
-    state.helperLang = e.target.value;
-    state.showHintInModal = state.helperLang !== 'en';
-    render();
-  });
+    if (isCorrect) {
+        appState.stars += 2;
+        appState.coins += 15;
+        appState.weakTopics = (appState.weakTopics || []).filter(t => t.toLowerCase() !== topic.toLowerCase());
+        updateTopBar();
+        syncProgress();
+        showBanner('Bravo ! +2 ⭐ +15 🪙', '🌟');
+        appState.currentWorldQuestionIndex += 1;
+        renderCurrentWorldQuestion();
+    } else {
+        if (!appState.weakTopics.includes(topic)) {
+            appState.weakTopics.push(topic);
+        }
+        syncProgress();
+        showBanner(`On renforce « ${topic} » ensemble ! 💡`, '🎯');
+    }
+}
 
-  document.querySelectorAll('.cf-nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-page');
-      if (target === 'test') startLevelTest();
-      else setPage(target);
+function completeCurrentMapWorld() {
+    updateDailyStreakOnInteraction(false);
+
+    if (!appState.completedWorldIds.includes(appState.activeWorldId)) {
+        appState.completedWorldIds.push(appState.activeWorldId);
+        appState.stars += 3;
+        appState.coins += 25;
+        updateTopBar();
+    }
+
+    const nextWorldId = appState.activeWorldId + 1;
+    if (nextWorldId <= mapWorldsConfig.length && !appState.unlockedWorldIds.includes(nextWorldId)) {
+        appState.unlockedWorldIds.push(nextWorldId);
+        appState.activeWorldId = nextWorldId;
+        const nextWorld = mapWorldsConfig.find(w => w.id === nextWorldId);
+        if (nextWorld) {
+            document.body.setAttribute('data-world', nextWorld.key);
+            showBanner(`🔓 ${nextWorld.title} débloqué !`, '🎉');
+        }
+    } else {
+        showBanner('🏆 Tous les mondes ouverts !', '👑');
+    }
+
+    syncProgress();
+    renderWorldCards();
+    renderInteractiveAdventureMap();
+}
+
+function switchView(id) {
+    updateDailyStreakOnInteraction(false);
+
+    ['view-intro', 'view-avatar', 'view-placement', 'view-quiz', 'view-map', 'view-story', 'view-oral', 'view-games'].forEach(v => {
+        const el = document.getElementById(v);
+        if (el) el.classList.add('hidden');
     });
-  });
+    const target = document.getElementById(id);
+    if (target) target.classList.remove('hidden');
 
-  document.getElementById('close-modal-btn')?.addEventListener('click', closeChallengeModal);
-  document.getElementById('challenge-modal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'challenge-modal') closeChallengeModal();
-  });
-  document.getElementById('modal-translate-btn')?.addEventListener('click', toggleModalHint);
+    if (id === 'view-avatar') {
+        renderCharacterAvatars();
+        renderInteractiveAdventureMap();
+    }
+    if (id === 'view-placement') {
+        renderPlacementTest();
+    }
+    if (id === 'view-quiz' && !appState.currentWorldQuestions.length) {
+        const activeWorld = mapWorldsConfig.find(w => w.id === appState.activeWorldId) || mapWorldsConfig[0];
+        loadWorldChapterQuestions(activeWorld);
+    }
+    if (id === 'view-map') renderWorldCards();
+    if (id === 'view-games') generateAIMiniGame();
+}
 
-  render();
+function showBanner(text, icon = '✨') {
+    const box = document.getElementById('ui-banner-msg');
+    const textEl = document.getElementById('ui-banner-text');
+    const iconEl = document.getElementById('ui-banner-icon');
+    if (!box || !textEl || !iconEl) return;
+
+    textEl.textContent = text;
+    iconEl.textContent = icon;
+    box.classList.remove('hidden');
+    clearTimeout(window.bannerTimer);
+    window.bannerTimer = setTimeout(() => box.classList.add('hidden'), 2200);
+}
+
+function answerPreviewQuiz(isCorrect) {
+    updateDailyStreakOnInteraction(false);
+    if (isCorrect) {
+        appState.stars += 1;
+        appState.coins += 10;
+        updateTopBar();
+        syncProgress();
+        showBanner('Cat = 🐱 +1 ⭐', '🌟');
+    } else {
+        if (!appState.weakTopics.includes('animaux')) {
+            appState.weakTopics.push('animaux');
+        }
+        syncProgress();
+        showBanner('Cat = 🐱 ! On renforce les animaux 💡', '💡');
+    }
+}
+
+function addPreviewStreak() {
+    appState.streak += 1;
+    appState.lastActiveDate = getTodayDateKey();
+    updateTopBar();
+    syncProgress();
+    showBanner(`Flamme ${appState.streak} ! 🔥`, '🔥');
+}
+
+function speakPreview(text) {
+    if (typeof speakEnglish === 'function') {
+        speakEnglish(text);
+    } else if ('speechSynthesis' in window) {
+        try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.9;
+            window.speechSynthesis.speak(utter);
+        } catch (err) {}
+    }
+    showBanner(`🔊 ${text}`, '🔊');
+}
+
+// Short story générée par Groq + question de compréhension cohérente avec l'histoire
+async function generateNewAIStory() {
+    updateDailyStreakOnInteraction(false);
+
+    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
+        ? appState.weakTopics.join(', ')
+        : 'animaux et nature';
+
+    const fallbackStory = {
+        emoji: '🦊🌲',
+        english: 'A little fox jumps in the green forest!',
+        words: [
+            { en: 'A little fox', fr: 'Un petit renard' },
+            { en: 'jumps', fr: 'saute' },
+            { en: 'in the green forest!', fr: 'dans la forêt verte !' }
+        ],
+        comprehensionQuestion: {
+            question: 'Que fait le petit renard dans l’histoire ?',
+            options: [
+                { label: 'Il saute dans la forêt verte', isCorrect: true },
+                { label: 'Il conduit une voiture', isCorrect: false }
+            ],
+            topic: 'compréhension & forêt'
+        }
+    };
+
+    const prompt = `Génère une courte histoire en anglais (1 à 2 phrases simples) pour ${appState.username} (${appState.level}) en renforçant : ${weakFocus}.
+Réponds uniquement en JSON valide :
+{"emoji":"🦊🌲","english":"...","words":[{"en":"...","fr":"..."}],"comprehensionQuestion":{"question":"...","options":[{"label":"...","isCorrect":true},{"label":"...","isCorrect":false}],"topic":"..."}}`;
+
+    const story = (typeof callAIModelJSON === 'function')
+        ? await callAIModelJSON(prompt, null, fallbackStory)
+        : fallbackStory;
+
+    const emojiEl = document.getElementById('story-visual-emoji');
+    const rawEl = document.getElementById('story-english-raw');
+    const lineEl = document.getElementById('story-interactive-line');
+
+    if (emojiEl) emojiEl.textContent = story.emoji || fallbackStory.emoji;
+    if (rawEl) rawEl.textContent = story.english || fallbackStory.english;
+
+    const wordsList = Array.isArray(story.words) && story.words.length ? story.words : fallbackStory.words;
+    if (lineEl) {
+        lineEl.innerHTML = wordsList.map(w =>
+            `<span class="vocab-word" onclick="showBanner('🇫🇷 ${String(w.fr).replace(/'/g, "\\'")}', '💡')">${w.en}</span>`
+        ).join(' ');
+    }
+
+    const cq = story.comprehensionQuestion || fallbackStory.comprehensionQuestion;
+    appState.currentStoryQuestion = cq;
+
+    const qBox = document.getElementById('story-comprehension-box');
+    if (qBox && cq) {
+        qBox.innerHTML = `
+            <div class="p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center">
+                <p class="font-game text-lg text-amber-300 mb-3">❓ ${cq.question}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${(cq.options || []).map((opt, idx) => `
+                        <button type="button"
+                            onclick="answerStoryComprehension(${Boolean(opt.isCorrect)}, '${String(cq.topic || 'compréhension').replace(/'/g, "\\'")}')"
+                            class="btn-3d ${idx === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base">
+                            ${opt.label}
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    speakPreview(story.english || fallbackStory.english);
+}
+
+function answerStoryComprehension(isCorrect, topic = 'compréhension') {
+    updateDailyStreakOnInteraction(false);
+    if (isCorrect) {
+        appState.stars += 2;
+        appState.coins += 15;
+        updateTopBar();
+        syncProgress();
+        showBanner('Super compréhension ! +2 ⭐', '📖');
+    } else {
+        if (!appState.weakTopics.includes(topic)) {
+            appState.weakTopics.push(topic);
+        }
+        syncProgress();
+        showBanner('Relis bien l’histoire et réessaie ! 💡', '🔍');
+    }
+}
+
+function prepareOralPromptForWorld(world) {
+    const promptEl = document.getElementById('oral-prompt');
+    const mascotEl = document.getElementById('lumi-mascot-large');
+    if (mascotEl) {
+        mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
+    }
+    if (promptEl && world) {
+        promptEl.textContent = `"Welcome to ${world.title}! Let's speak in English!"`;
+    }
+}
+
+function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
+    const promptEl = document.getElementById('oral-prompt');
+    let bubbleEl = document.getElementById('lumi-speech-bubble');
+
+    if (!bubbleEl && promptEl && promptEl.parentElement) {
+        bubbleEl = document.createElement('div');
+        bubbleEl.id = 'lumi-speech-bubble';
+        bubbleEl.className = 'mt-3 inline-block px-5 py-2.5 rounded-3xl bg-amber-100 text-emerald-950 font-game font-bold text-lg border-3 border-amber-400 shadow-lg';
+        promptEl.parentElement.appendChild(bubbleEl);
+    }
+
+    if (bubbleEl) {
+        bubbleEl.textContent = `🗣️ ${appState.username} : "${spokenText}"`;
+    }
+    if (promptEl) {
+        promptEl.textContent = `"${lumiReply}"`;
+    }
+}
+
+function startOralVoiceExchange() {
+    updateDailyStreakOnInteraction(false);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mascotEl = document.getElementById('lumi-mascot-large');
+    if (mascotEl) {
+        mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
+    }
+
+    const buildReply = (spoken) => {
+        const lower = (spoken || '').toLowerCase();
+        if (lower.includes('green') || lower.includes('tree') || lower.includes('forest')) {
+            return 'Yes! The green forest is full of magic! What animal do you see?';
+        }
+        if (lower.includes('cat') || lower.includes('dog') || lower.includes('fox')) {
+            return `Awesome! I love that animal too, ${appState.username}! Can you say its color?`;
+        }
+        return `Great voice, ${appState.username}! Tell me one English word you like!`;
+    };
+
+    const saveHelper = (spokenText, replyText) => {
+        if (typeof saveVoiceExchangeToDB === 'function') {
+            saveVoiceExchangeToDB(spokenText, replyText, appState.username, appState.activeWorldId);
+        }
+    };
+
+    if (!SpeechRecognition) {
+        const fallbackSpoken = 'Green forest';
+        const reply = buildReply(fallbackSpoken);
+        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
+        saveHelper(fallbackSpoken, reply);
+        speakPreview(reply);
+        return;
+    }
+
+    try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.onresult = (event) => {
+            const spoken = event.results[0][0].transcript;
+            const reply = buildReply(spoken);
+            updateSpeechBubbleNearLumi(spoken, reply);
+            saveHelper(spoken, reply);
+            speakPreview(reply);
+        };
+        recognition.onerror = () => {
+            const fallbackSpoken = 'Green';
+            const reply = buildReply(fallbackSpoken);
+            updateSpeechBubbleNearLumi(fallbackSpoken, reply);
+            saveHelper(fallbackSpoken, reply);
+            speakPreview(reply);
+        };
+        recognition.start();
+        showBanner('🎙️ Parle avec Lumi (audio uniquement)...', '🎙️');
+    } catch (err) {
+        const fallbackSpoken = 'Green';
+        const reply = buildReply(fallbackSpoken);
+        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
+        saveHelper(fallbackSpoken, reply);
+        speakPreview(reply);
+    }
+}
+
+async function generateAIMiniGame() {
+    const grid = document.getElementById('mini-memory-grid');
+    if (!grid) return;
+
+    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
+        ? appState.weakTopics.join(', ')
+        : 'vocabulaire anglais';
+
+    const fallbackPairs = [
+        ['🐱', 'Cat'],
+        ['🐶', 'Dog'],
+        ['🌲', 'Tree'],
+        ['⭐', 'Star']
+    ];
+
+    const prompt = `Génère 4 paires de cartes mémoire en anglais pour ${appState.username} (${appState.level}) autour de : ${weakFocus}.
+Réponds uniquement en JSON valide : {"pairs":[["🐱","Cat"],["🐶","Dog"],["🌲","Tree"],["⭐","Star"]]}`;
+
+    const aiGame = (typeof callAIModelJSON === 'function')
+        ? await callAIModelJSON(prompt, null, { pairs: fallbackPairs })
+        : { pairs: fallbackPairs };
+
+    const pairs = Array.isArray(aiGame.pairs) && aiGame.pairs.length >= 4
+        ? aiGame.pairs.slice(0, 4)
+        : fallbackPairs;
+
+    const cards = pairs.flat().sort(() => Math.random() - 0.5);
+    grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-xl mx-auto';
+
+    grid.innerHTML = cards.map((label, idx) => {
+        const themes = [
+            'from-amber-400 to-orange-500 border-amber-200 text-slate-950',
+            'from-emerald-400 to-teal-600 border-emerald-200 text-white',
+            'from-sky-400 to-indigo-600 border-sky-200 text-white',
+            'from-fuchsia-400 to-rose-500 border-fuchsia-200 text-white'
+        ];
+        const cardStyle = themes[idx % themes.length];
+
+        return `
+            <button type="button"
+                onclick="updateDailyStreakOnInteraction(false); this.textContent='${String(label).replace(/'/g, "\\'")}'; this.className='rounded-3xl border-3 bg-gradient-to-br ${cardStyle} h-24 px-2 font-game font-bold text-xl shadow-xl transition-transform duration-200 scale-105'; showBanner('${String(label).replace(/'/g, "\\'")}', '✨')"
+                class="rounded-3xl border-3 border-amber-300 bg-gradient-to-br from-emerald-900 to-slate-900 hover:from-amber-500 hover:to-orange-600 text-amber-300 hover:text-white h-24 px-2 font-game font-bold text-2xl shadow-xl transition-all duration-200 flex items-center justify-center">
+                ✦
+            </button>
+        `;
+    }).join('');
+}
+
+function initMiniMemoryGame() {
+    generateAIMiniGame();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof loadAuthSession === 'function') {
+        loadAuthSession();
+    }
+    loadProgress();
+
+    if (typeof authState !== 'undefined' && authState.isAuthenticated && authState.username) {
+        appState.username = authState.username;
+    }
+
+    updateDailyStreakOnInteraction(false);
+    const activeWorld = mapWorldsConfig.find(w => w.id === appState.activeWorldId) || mapWorldsConfig[0];
+    document.body.setAttribute('data-world', activeWorld.key);
+    renderCharacterAvatars();
+    renderInteractiveAdventureMap();
+    renderPlacementTest();
+    renderWorldCards();
+    initMiniMemoryGame();
 });
