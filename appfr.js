@@ -224,12 +224,81 @@ function updateTopBar() {
 }
 
 function selectUserRole(role) {
+    if (!['parent', 'child'].includes(role)) return;
+
     appState.role = role;
     if (typeof authState !== 'undefined') {
         authState.role = role;
     }
-    updateDailyStreakOnInteraction(false);
-    showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
+
+    const childFields = document.getElementById('child-auth-fields');
+    const parentFields = document.getElementById('parent-auth-fields');
+    const startButton = document.getElementById('start-adventure-btn');
+
+    if (childFields) childFields.classList.toggle('hidden', role !== 'child');
+    if (parentFields) parentFields.classList.toggle('hidden', role !== 'parent');
+    if (startButton) startButton.classList.toggle('hidden', role !== 'child');
+
+    showBanner(role === 'parent' ? 'Espace parent : connexion ou création de compte' : 'Mode Enfant 🧒', '✨');
+}
+
+async function registerParentFromUI() {
+    try {
+        await registerParentUser(
+            document.getElementById('input-parent-name')?.value,
+            document.getElementById('input-parent-email')?.value,
+            document.getElementById('input-parent-password')?.value
+        );
+        document.getElementById('parent-auth-controls')?.classList.add('hidden');
+        document.getElementById('parent-child-create-fields')?.classList.remove('hidden');
+        showBanner('Compte parent créé. Crée maintenant le profil enfant.', '✅');
+    } catch (error) {
+        showBanner(error.message || 'Inscription parent impossible.', '⚠️');
+    }
+}
+
+async function loginParentFromUI() {
+    try {
+        await loginParentUser(
+            document.getElementById('input-parent-email')?.value,
+            document.getElementById('input-parent-password')?.value
+        );
+        document.getElementById('parent-auth-controls')?.classList.add('hidden');
+        document.getElementById('parent-child-create-fields')?.classList.remove('hidden');
+        showBanner('Parent connecté. Crée ou prépare le profil enfant.', '✅');
+    } catch (error) {
+        showBanner(error.message || 'Connexion parent impossible.', '⚠️');
+    }
+}
+
+async function createChildAndStartAdventure() {
+    const nickname = document.getElementById('input-child-nickname')?.value.trim() || '';
+    const pin = document.getElementById('input-child-pin')?.value.trim() || '';
+    const schoolYear = Number(document.getElementById('input-child-school-year')?.value || 5);
+    const helperLanguage = document.getElementById('input-child-helper-language')?.value || 'fr';
+
+    try {
+        await createChildProfileForParent({
+            nickname,
+            pin,
+            schoolYear,
+            avatar: 'lumi',
+            helperLanguage
+        });
+
+        authState.role = 'child';
+        appState.role = 'child';
+        await loginUser(nickname, pin);
+
+        updateTopBar();
+        syncProgress();
+        showBanner(`Bienvenue ${appState.username} ! 🚀`, '✨');
+        switchView('view-avatar');
+    } catch (error) {
+        authState.role = 'parent';
+        appState.role = 'parent';
+        showBanner(error.message || 'Impossible de créer le profil enfant.', '⚠️');
+    }
 }
 
 async function startAdventureFlow() {
@@ -1175,6 +1244,14 @@ function initMiniMemoryGame() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Afficher les champs correspondant au rôle enfant sélectionné par défaut.
+    const childAuthFields = document.getElementById('child-auth-fields');
+    const parentAuthFields = document.getElementById('parent-auth-fields');
+    const startAdventureButton = document.getElementById('start-adventure-btn');
+    if (childAuthFields) childAuthFields.classList.remove('hidden');
+    if (parentAuthFields) parentAuthFields.classList.add('hidden');
+    if (startAdventureButton) startAdventureButton.classList.remove('hidden');
+
     if (typeof loadAuthSession === 'function') {
         loadAuthSession();
     }
