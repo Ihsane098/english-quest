@@ -198,6 +198,70 @@ function selectUserRole(role) {
     showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
 }
 
+function showParentRegistration() {
+    appState.role = 'parent';
+    authState.role = 'parent';
+    const box = document.getElementById('auth-extra');
+    if (!box) return;
+
+    box.innerHTML = `
+        <div class="mt-4 p-5 rounded-2xl border-2 border-sky-200 bg-white/90 shadow-sm text-left">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="font-game text-2xl text-sky-900">✨ Créer un compte parent</h3>
+                <button type="button" class="text-sky-700 font-bold underline text-sm" onclick="document.getElementById('auth-extra').innerHTML = ''">Fermer</button>
+            </div>
+            <label for="register-parent-name" class="block text-sm font-bold text-slate-700 mb-1">Nom complet</label>
+            <input id="register-parent-name" type="text" maxlength="80" autocomplete="name" placeholder="Votre nom"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-email" class="block text-sm font-bold text-slate-700 mb-1">Adresse e-mail</label>
+            <input id="register-parent-email" type="email" autocomplete="email" placeholder="exemple@email.com"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-password" class="block text-sm font-bold text-slate-700 mb-1">Mot de passe</label>
+            <input id="register-parent-password" type="password" minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-confirm" class="block text-sm font-bold text-slate-700 mb-1">Confirmer le mot de passe</label>
+            <input id="register-parent-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Répéter le mot de passe"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-4 text-slate-900">
+            <p id="register-parent-feedback" class="text-sm font-bold text-rose-600 mb-3" role="alert"></p>
+            <button type="button" onclick="submitParentRegistration()" class="cta-primary w-full p-3 rounded-xl font-game text-lg">
+                Créer mon compte 🚀
+            </button>
+        </div>`;
+}
+
+async function submitParentRegistration() {
+    const name = document.getElementById('register-parent-name')?.value.trim() || '';
+    const email = document.getElementById('register-parent-email')?.value.trim() || '';
+    const password = document.getElementById('register-parent-password')?.value || '';
+    const confirmation = document.getElementById('register-parent-confirm')?.value || '';
+    const feedback = document.getElementById('register-parent-feedback');
+
+    const showError = message => {
+        if (feedback) feedback.textContent = message;
+        else showBanner(message, '⚠️');
+    };
+
+    if (!name || !email || !password || !confirmation) return showError('Remplis tous les champs.');
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return showError('Saisis une adresse e-mail valide.');
+    if (password.length < 8) return showError('Le mot de passe doit contenir au moins 8 caractères.');
+    if (new TextEncoder().encode(password).length > 72) return showError('Le mot de passe est trop long.');
+    if (password !== confirmation) return showError('Les deux mots de passe ne correspondent pas.');
+
+    const submitButton = document.querySelector('#auth-extra button.cta-primary');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Création en cours…'; }
+
+    try {
+        await registerParent({ name, email, password });
+        showBanner('Compte parent créé avec succès ! 🎉', '✅');
+        const box = document.getElementById('auth-extra');
+        if (box) box.innerHTML = '<div class="mt-4 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-900"><strong>Bienvenue sur CurioFun !</strong><p class="text-sm mt-1">Ton compte parent est prêt. Crée maintenant le profil de ton enfant.</p></div>';
+        showParentChildCreation();
+    } catch (error) {
+        showError(error.message || 'La création du compte a échoué.');
+        if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Créer mon compte 🚀'; }
+    }
+}
+
 async function startAdventureFlow() {
     const nickname = document.getElementById('input-player-name')?.value.trim() || '';
     const pin = document.getElementById('input-player-pin')?.value.trim() || '';
