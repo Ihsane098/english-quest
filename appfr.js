@@ -243,10 +243,17 @@ function selectUserRole(role) {
     const childFields = document.getElementById('child-auth-fields');
     const parentFields = document.getElementById('parent-auth-fields');
     const startButton = document.getElementById('start-adventure-btn');
+    const parentControls = document.getElementById('parent-auth-controls');
+    const parentChildFields = document.getElementById('parent-child-create-fields');
 
     if (childFields) childFields.classList.toggle('hidden', role !== 'child');
     if (parentFields) parentFields.classList.toggle('hidden', role !== 'parent');
     if (startButton) startButton.classList.toggle('hidden', role !== 'child');
+
+    if (role === 'parent') {
+        if (parentControls) parentControls.classList.remove('hidden');
+        if (parentChildFields) parentChildFields.classList.add('hidden');
+    }
 
     showBanner(role === 'parent' ? 'Espace parent : connexion ou création de compte' : 'Mode Enfant 🧒', '✨');
 }
