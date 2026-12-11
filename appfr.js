@@ -528,10 +528,19 @@ function enterAdventureAfterPlacement() {
     openWorld(targetWorldId);
 }
 
+function worldIllustration(worldId) {
+    const scenes = {
+        1: '<svg viewBox="0 0 320 150" role="img" aria-label="Forêt enchantée"><rect width="320" height="150" rx="20" fill="#d9f99d"/><circle cx="260" cy="32" r="18" fill="#fde047"/><path d="M0 112Q70 78 145 112T320 100V150H0Z" fill="#86efac"/><path d="M32 112 66 35 100 112M82 116 124 20 166 116M220 112 252 42 286 112" fill="#15803d"/><path d="M66 35v88M124 20v105M252 42v84" stroke="#854d0e" stroke-width="9"/><circle cx="188" cy="82" r="13" fill="#fda4af"/><circle cx="183" cy="78" r="3" fill="#334155"/><circle cx="193" cy="78" r="3" fill="#334155"/></svg>',
+        2: '<svg viewBox="0 0 320 150" role="img" aria-label="Cascade cristalline"><rect width="320" height="150" rx="20" fill="#bae6fd"/><circle cx="260" cy="30" r="17" fill="#fef08a"/><path d="M0 112 62 40 122 112 188 30 250 112 320 55V150H0Z" fill="#7dd3fc"/><path d="M140 42q-22 32 0 53t0 42M162 42q-22 32 0 53t0 42M184 42q-22 32 0 53t0 42" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><path d="M0 126q60-20 120 0t120 0 80 0v24H0Z" fill="#0ea5e9"/></svg>',
+        3: '<svg viewBox="0 0 320 150" role="img" aria-label="Sommets étoilés"><rect width="320" height="150" rx="20" fill="#c4b5fd"/><circle cx="252" cy="34" r="18" fill="#fef3c7"/><path d="M0 128 82 35 146 128 208 48 280 128 320 83V150H0Z" fill="#6d28d9"/><path d="m82 35 22 32-22-8-20 8zM208 48l18 28-18-7-18 7z" fill="#f8fafc"/><path d="M40 28l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM160 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM292 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/></svg>',
+        4: '<svg viewBox="0 0 320 150" role="img" aria-label="Château dans les nuages"><rect width="320" height="150" rx="20" fill="#fde68a"/><circle cx="265" cy="31" r="19" fill="#fb923c"/><path d="M0 110q28-30 58 0t58 0 58 0 58 0 58 0 58 0v40H0Z" fill="#fef3c7"/><path d="M92 115V62h136v53M112 62V35h28v27M180 62V35h28v27M146 115V84h28v31" fill="#f97316" stroke="#9a3412" stroke-width="5"/><path d="M88 35h36l-18-22zM176 35h36l-18-22z" fill="#dc2626"/><rect x="150" y="94" width="20" height="21" rx="10" fill="#7c2d12"/></svg>'
+    };
+    return scenes[worldId] || scenes[1];
+}
+
 function renderWorldCards() {
     const grid = document.getElementById('world-cards-grid');
     if (!grid) return;
-    const resultLevel = appState.currentPlacementResult;
     const levelBanner = document.getElementById('map-level-banner');
     if (levelBanner) levelBanner.textContent = 'Niveau : ' + (appState.level || 'Starter') + ' (' + (appState.cefr || 'A1') + ') • progression synchronisée';
     grid.innerHTML = mapWorldsConfig.map((world, index) => {
@@ -539,18 +548,18 @@ function renderWorldCards() {
         const status = serverWorld?.status || 'locked';
         const unlocked = status === 'unlocked' || status === 'completed';
         const completed = status === 'completed';
-        const mastery = Number(serverWorld?.mastery || 0);
-        return '<article class="world-card rounded-3xl border-4 p-5 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked opacity-70') + '">' +
-            '<div class="flex justify-between"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
-            '<div class="text-6xl my-4">' + (unlocked ? world.icon : '🔒') + '</div>' +
-            '<h3 class="font-game font-bold text-2xl text-white">' + world.title + '</h3>' +
+        const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
+        return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '<div class="flex justify-between items-center mb-2"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
+            '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
+            '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
             '<p class="text-sm mt-2">' + world.summary + '</p>' +
-            '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + (serverWorld ? ' • Maîtrise : ' + mastery + '%' : '') + '</p>' +
-            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '') +
+            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+            '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + '</p>' +
+            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '<button class="w-full mt-4 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>À débloquer 🔒</button>') +
             '</article>';
     }).join('');
 }
-
 
 async function refreshWorldsFromServer() {
     if (!authState.isAuthenticated || authState.role !== 'child') return;
