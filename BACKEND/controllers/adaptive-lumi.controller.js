@@ -252,18 +252,4 @@ function createAdaptiveLumiController({
   return { topics, story, explanation };
 }
 
-const pool = require('../config/db');
-const childModel = require('../models/child.model');
-const progressModel = require('../models/progress.model');
-const storyService = require('../services/story.service');
-const explanationService = require('../services/explanation.service');
-
-const controller = createAdaptiveLumiController({
-  pool,
-  childModel,
-  progressModel,
-  storyService,
-  explanationService
-});
-
-module.exports = { ...controller, createAdaptiveLumiController };
+module.exports = { createAdaptiveLumiController };
