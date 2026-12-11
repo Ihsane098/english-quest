@@ -346,6 +346,43 @@ function renderInteractiveAdventureMap() {
 }
 
 
+let PLACEMENT_TEST_QUESTIONS = [];
+
+async function loadPlacementQuestions() {
+    const container = document.getElementById('placement-test-box');
+    if (container) container.textContent = 'Lumi prépare ton test de niveau…';
+    try {
+        const data = await learningApi.getPlacementQuestions();
+        const questions = Array.isArray(data) ? data : (data.questions || []);
+        PLACEMENT_TEST_QUESTIONS = questions.map((q,index) => ({
+            id: q.id ?? q.questionId ?? String(index + 1),
+            prompt: q.prompt || q.question || q.text || '',
+            choices: (q.options || q.choices || []).map(option => typeof option === 'string' ? option : (option.label || option.text || option.value || option.id)),
+            topic: q.topic || ''
+        }));
+        if (!PLACEMENT_TEST_QUESTIONS.length) throw new Error('Le serveur n’a renvoyé aucune question.');
+        renderPlacementTest();
+    } catch (error) {
+        if (container) container.textContent = error.message;
+        showBanner(error.message, '⚠️');
+    }
+}
+
+async function loadExistingPlacementResult() {
+    try {
+        const data = await learningApi.getPlacementResult();
+        const result = data.result || data;
+        appState.currentPlacementResult = result;
+        appState.level = result.level || appState.level;
+        appState.cefr = result.cefr || appState.cefr;
+        appState.weakTopics = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+        return result;
+    } catch (error) {
+        showBanner(error.message, '⚠️');
+        return null;
+    }
+}
+
 function renderPlacementTest() {
     const container = document.getElementById('placement-test-box');
     if (!container) return;
@@ -364,7 +401,7 @@ function renderPlacementTest() {
                     <div class="flex flex-wrap gap-2">
                         ${item.choices.map(choice => `
                             <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
-                                <input type="radio" name="placement_${item.id}" value="${choice}" ${index === 0 && choice === 'Cat' ? 'checked' : ''}>
+                                <input type="radio" name="placement_${item.id}" value="${escapeHtml(choice)}">
                                 <span>${choice}</span>
                             </label>
                         `).join('')}
@@ -389,61 +426,33 @@ function applyPlacementLevelToAdventure(correctCount, weakTopics, backendLevel) 
     if (backendLevel) appState.level = backendLevel;
 }
 async function submitPlacementTest() {
-    updateDailyStreakOnInteraction(false);
-
-    const answers = PLACEMENT_TEST_QUESTIONS.map(q => {
-        const selected = document.querySelector(`input[name="placement_${q.id}"]:checked`);
-        const userAnswer = selected ? selected.value : '';
-        return {
-            topic: q.topic,
-            prompt: q.prompt,
-            userAnswer,
-            expectedAnswer: q.correct,
-            isCorrect: userAnswer === q.correct
-        };
-    });
-
-    const correctCount = answers.filter(a => a.isCorrect).length;
-    const detectedWeak = answers.filter(a => !a.isCorrect).map(a => a.topic);
-
-    const fallbackAnalysis = {
-        level: correctCount >= 3 ? 'Avancé' : (correctCount === 2 ? 'Intermédiaire' : 'Débutant'),
-        weakTopics: detectedWeak.length ? detectedWeak : ['vocabulaire anglais'],
-        advice: detectedWeak.length
-            ? `Points faibles repérés : ${detectedWeak.join(', ')}. Le parcours va renforcer ces thèmes.`
-            : 'Très bon niveau ! Tu peux démarrer plus loin sur la carte.'
-    };
-
-    const prompt = `Analyse les réponses de ${appState.username} au test d'anglais : ${JSON.stringify(answers)}.
-Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé","weakTopics":["..."],"advice":"..."}`;
-
-    const analysis = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackAnalysis)
-        : fallbackAnalysis;
-
-    applyPlacementLevelToAdventure(
-        correctCount,
-        Array.isArray(analysis.weakTopics) ? analysis.weakTopics : fallbackAnalysis.weakTopics,
-        analysis.level || fallbackAnalysis.level
-    );
-
-    appState.stars += correctCount;
-    appState.coins += correctCount * 10;
-
-    updateTopBar();
-    syncProgress();
-    renderWorldCards();
-    renderInteractiveAdventureMap();
-
-    const startWorld = mapWorldsConfig[0];
-    const feedbackEl = document.getElementById('placement-feedback');
-    if (feedbackEl) {
-        feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
+    const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Lumi analyse tes réponses…'; }
+    try {
+        const answers = PLACEMENT_TEST_QUESTIONS.map(q => ({
+            questionId: q.id,
+            studentAnswer: document.querySelector('input[name="placement_' + CSS.escape(String(q.id)) + '"]:checked')?.value || ''
+        }));
+        if (answers.length !== 11 || answers.some(answer => !answer.studentAnswer)) {
+            throw new Error('Réponds aux 11 questions avant de valider.');
+        }
+        const response = await learningApi.evaluatePlacement(answers);
+        const result = response.result || response;
+        appState.currentPlacementResult = result;
+        appState.level = result.level || appState.level;
+        appState.cefr = result.cefr || appState.cefr;
+        appState.weakTopics = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+        authState.hasTakenTest = Boolean(result.has_taken_test ?? true);
+        const feedback = document.getElementById('placement-feedback');
+        if (feedback) feedback.textContent = (result.feedback || 'Ton niveau est enregistré !') + ' Tu commenceras dans la Forêt Verte.';
+        await loadExistingPlacementResult();
+        await refreshWorldsFromServer();
+        showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
+    } catch (error) {
+        showBanner(error.message, '⚠️');
+        if (submitButton) { submitButton.disabled = false; submitButton.textContent = '✨ Analyser mon Niveau avec Lumi'; }
     }
-
-    showBanner(`Niveau validé : ${startWorld.title} ${startWorld.icon}`, '🎯');
 }
-
 function enterAdventureAfterPlacement() {
     const targetWorldId = 1;
     openWorld(targetWorldId);
