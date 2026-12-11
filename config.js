@@ -1,7 +1,7 @@
 /* CurioFun — configuration unique du frontend */
 const APP_CONFIG = Object.freeze({
     appName: 'CurioFun',
-    backendBaseUrl: 'http://localhost:3000',
+    backendBaseUrl: 'https://7tkk07xt-3000.uks1.devtunnels.ms',
     storageKeys: {
         auth: 'curiofun_auth_session_v2',
         preferences: 'curiofun_preferences_v1'
