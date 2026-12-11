@@ -216,6 +216,11 @@ test("rejects an unknown world, mismatched CEFR, and unknown topic IDs", () => {
   })), {
     code: "OBJECTIVE_THEME_MISMATCH"
   });
+  assert.throws(() => f.service.validateStoryInput(context({
+    topic: "School supplies and classrooms"
+  })), {
+    code: "OBJECTIVE_THEME_MISMATCH"
+  });
 });
 
 test("fallback uses the requested helper language for vocabulary and explanations", async () => {
