@@ -330,7 +330,7 @@ function renderInteractiveAdventureMap() {
     if (!mapBox) return;
     const nodesHtml = mapWorldsConfig.map((world, index) => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
-        const status = serverWorld?.status || (index === 0 ? 'unlocked' : 'locked');
+        const status = serverWorld?.status || 'locked';
         const isUnlocked = status === 'unlocked' || status === 'completed';
         const isCompleted = status === 'completed';
         return '<button type="button" ' + (isUnlocked ? 'onclick="openWorld(' + world.id + ')"' : 'disabled') +
@@ -435,7 +435,7 @@ Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé"
     renderWorldCards();
     renderInteractiveAdventureMap();
 
-    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
+    const startWorld = mapWorldsConfig[0];
     const feedbackEl = document.getElementById('placement-feedback');
     if (feedbackEl) {
         feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
@@ -445,7 +445,7 @@ Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé"
 }
 
 function enterAdventureAfterPlacement() {
-    const targetWorldId = appState.recommendedStartWorldId || appState.activeWorldId || 1;
+    const targetWorldId = 1;
     openWorld(targetWorldId);
 }
 
@@ -457,7 +457,7 @@ function renderWorldCards() {
     if (levelBanner) levelBanner.textContent = 'Niveau : ' + (appState.level || 'Starter') + ' (' + (appState.cefr || 'A1') + ') • progression synchronisée';
     grid.innerHTML = mapWorldsConfig.map((world, index) => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
-        const status = serverWorld?.status || (index === 0 ? 'unlocked' : 'locked');
+        const status = serverWorld?.status || 'locked';
         const unlocked = status === 'unlocked' || status === 'completed';
         const completed = status === 'completed';
         const mastery = Number(serverWorld?.mastery || 0);
@@ -586,7 +586,9 @@ async function submitCurrentExercises() {
     try {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const panel = document.getElementById('lesson-content');
-        if (panel) panel.innerHTML = '<h2 class="font-game text-2xl">Résultat : ' + Number(result.score ?? 0) + '</h2><p>' + escapeHtml(result.feedback || result.explanation || 'Bravo pour tes efforts !') + '</p><button class="cta-primary p-3 rounded-xl mt-4" onclick="completeCurrentMapWorld()">Vérifier la fin du monde</button>';
+        if (panel) panel.innerHTML = '<h2 class="font-game text-2xl">Résultat : ' + Number(result.score ?? 0) + '</h2><p>' + escapeHtml(result.feedback || 'Bravo pour tes efforts !') + '</p>' +
+            (result.lumiIntervention ? '<aside class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 mt-4"><div class="font-game text-xl">🐉 Lumi te donne un conseil</div><p>' + escapeHtml(result.lumiIntervention.message || '') + '</p><p class="font-bold mt-2">' + escapeHtml(result.lumiIntervention.example || '') + '</p></aside>' : '') +
+            '<button class="cta-primary p-3 rounded-xl mt-4" onclick="completeCurrentMapWorld()">Vérifier la progression du monde</button>';
         await syncProgress(); await refreshWorldsFromServer();
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
