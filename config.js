@@ -12,7 +12,7 @@ const APP_CONFIG = {
     },
     backendBaseUrl:
         (typeof window !== 'undefined' && window.CURIOFUN_API_BASE_URL)
-            ? String(window.CURIOFUN_API_BASE_URL).replace(/\\/$/, '')
+            ? String(window.CURIOFUN_API_BASE_URL).replace(/\/$/, '')
             : 'http://localhost:3000',
     endpoints: {
         parentRegister: '/auth/register',
