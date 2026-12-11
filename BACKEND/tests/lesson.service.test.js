@@ -54,11 +54,15 @@ test('JSON incorrect, niveau/monde different, texte trop long ou HTML : erreur c
 });
 test('Groq indisponible : secours adapte et erreur si indisponible',async t=>{
   t.mock.method(ai,'generateAIResponse',async()=>{throw Object.assign(Error('private detail'),{name:'TimeoutError'});});
-  const lesson=await generateLesson(context());assert.equal(lesson.source,'fallback');assert.deepEqual(lesson.objectiveIds,['present-simple']);
+  const objective={id:'prairie-soleil-explorer-g1-rev2',title:'Décrire les habitudes au présent simple',category:'Grammar'};
+  const lesson=await generateLesson(context('Explorer',{objectives:[objective],weakTopics:[objective.id],masteredTopics:[]}));assert.equal(lesson.source,'fallback');assert.deepEqual(lesson.objectiveIds,[objective.id]);
   for(const ctx of [context('Starter'),context('Explorer',{helperLanguage:'ar'}),context('Explorer',{worldId:'cascade-cristal'}),context('Explorer',{weakTopics:['animal-vocabulary'],masteredTopics:[]})]) await assert.rejects(generateLesson(ctx),{code:'AI_CONTENT_UNAVAILABLE',message:'Contenu pedagogique temporairement indisponible'});
 });
-test('Secours compatible avec objectif SQL provisoire exact',async t=>{
+test('Secours : refus des identifiants generiques, anciens ou du titre incoherent',async t=>{
   t.mock.method(ai,'generateAIResponse',async()=>{throw Error('offline');});
-  const objective={id:'prairie-soleil-explorer-g1',title:'Structures : les routines',category:'Grammar'};
-  const out=await generateLesson(context('Explorer',{objectives:[objective],weakTopics:[objective.id],masteredTopics:[]}));assert.equal(out.source,'fallback');assert.deepEqual(out.objectiveIds,[objective.id]);
+  for(const objective of [
+    {id:'present-simple',title:'Describe animals using the present simple',category:'Grammar'},
+    {id:'prairie-soleil-explorer-g1',title:'Structures : les routines',category:'Grammar'},
+    {id:'prairie-soleil-explorer-g1-rev2',title:'Structures : les routines',category:'Grammar'}
+  ]) await assert.rejects(generateLesson(context('Explorer',{objectives:[objective],weakTopics:[objective.id],masteredTopics:[]})),{code:'AI_CONTENT_UNAVAILABLE'});
 });

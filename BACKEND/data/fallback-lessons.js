@@ -5,8 +5,7 @@ function fallbackLesson(ctx) {
   if(ctx.worldId!=='prairie-soleil'||ctx.level!=='Explorer'||ctx.helperLanguage!=='fr'||
     !['animals and nature','forest and animals','animaux et nature'].includes(ctx.topic.toLowerCase())) return null;
   const o=ctx.objectives.find(o=>o.category==='Grammar' && (
-    (o.id==='present-simple'&&o.title==='Describe animals using the present simple')||
-    (o.id==='prairie-soleil-explorer-g1'&&o.title==='Structures : les routines')));
+    (o.id==='prairie-soleil-explorer-g1-rev2'&&o.title==='Décrire les habitudes au présent simple')));
   if(!o||(ctx.weakTopics.length&&!ctx.weakTopics.includes(o.id))) return null;
   return {title:'Animals and their habits',level:ctx.level,worldId:ctx.worldId,objectiveIds:[o.id],
     introduction:'Let’s discover what animals do!',

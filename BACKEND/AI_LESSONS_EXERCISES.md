@@ -17,11 +17,11 @@ const context = {
   schoolYear: 5, // facultatif ; entier 4, 5 ou 6 (convention à valider)
   helperLanguage: 'fr', // fr (défaut) | ar | es | en
   objectives: [
-    {id:'animal-vocabulary', title:'Learn animal names', category:'Vocabulary'},
-    {id:'present-simple', title:'Describe animals using the present simple', category:'Grammar'}
+    {id:'prairie-soleil-explorer-v1-rev2', title:'Nommer les animaux et leurs habitats', category:'Vocabulary'},
+    {id:'prairie-soleil-explorer-g1-rev2', title:'Décrire les habitudes au présent simple', category:'Grammar'}
   ],
-  weakTopics: ['present-simple'], // IDs issus des objectifs, défaut []
-  masteredTopics: ['animal-vocabulary'] // IDs issus des objectifs, défaut []
+  weakTopics: ['prairie-soleil-explorer-g1-rev2'], // IDs issus des objectifs, défaut []
+  masteredTopics: ['prairie-soleil-explorer-v1-rev2'] // IDs issus des objectifs, défaut []
 };
 const lesson = await generateLesson(context);
 const exercises = await generateExercises(context, lesson);
@@ -30,7 +30,7 @@ const publicPayload = toPublicExercises(exercises);
 
 Construire le contexte exclusivement côté serveur avec les objectifs actifs du monde ET du niveau de l'enfant. Les objectifs acceptent un `description` facultatif. Ne pas envoyer les lignes SQL brutes (projeter les 3 ou 4 champs autorisés), les profils enfants, ID enfants, noms, PIN, mots de passe, transcriptions ni toute autre donnée personnelle. Le contexte est une liste fermée de champs ; les clés inattendues sont rejetées. IDs d'objectifs : chaîne ASCII, 1–64 caractères, lettres/chiffres/`_`/`-`, commence par lettre ou chiffre. Maximum 40 objectifs ; listes faible/maîtrisé disjointes. Catégories Vocabulary, Grammar, Reading, Speaking. Pour générer les exercices d'un cours, réutiliser le même instantané de contexte pédagogique que lors de sa génération (les objectifs et priorités peuvent évoluer ensuite).
 
-Thèmes : `prairie-soleil` Animals and nature ; `cascade-cristal` Colors and weather ; `sommets-etoiles` Oral expressions and emotions ; `chateau-nuages` Vocabulary and revision. Le prompt traite le thème comme cadre pédagogique et n'invente pas d'objectif. Attention : le catalogue SQL provisoire de la branche adaptative contient des thèmes différents pour certains mondes ; alignement à effectuer séparément avec Doha, sans changement SQL dans cette branche.
+Thèmes : `prairie-soleil` Animals and nature ; `cascade-cristal` Colors and weather ; `sommets-etoiles` Oral expressions and emotions ; `chateau-nuages` Vocabulary and revision. Le prompt traite le thème comme cadre pédagogique et n'invente pas d'objectif. Le catalogue V2 (migration 006 de la PR base adaptative) aligne ces thèmes. Intégrer cette migration avant d'utiliser les nouveaux identifiants en production ou en démonstration.
 
 ## Sortie du cours
 
@@ -39,7 +39,7 @@ Thèmes : `prairie-soleil` Animals and nature ; `cascade-cristal` Colors and wea
   "title":"Animals and their habits",
   "level":"Explorer",
   "worldId":"prairie-soleil",
-  "objectiveIds":["present-simple"],
+  "objectiveIds":["prairie-soleil-explorer-g1-rev2"],
   "introduction":"Let's discover what animals do!",
   "explanation":"Avec he, she ou it, ajoute généralement un s au verbe.",
   "vocabulary":[{"en":"rabbit","translation":"lapin"},{"en":"bird","translation":"oiseau"}],
@@ -59,7 +59,7 @@ Thèmes : `prairie-soleil` Animals and nature ; `cascade-cristal` Colors and wea
   "level":"Explorer",
   "worldId":"prairie-soleil",
   "questions":[{
-    "id":"q1","objectiveId":"present-simple","category":"Grammar","difficulty":"Medium",
+    "id":"q1","objectiveId":"prairie-soleil-explorer-g1-rev2","category":"Grammar","difficulty":"Medium",
     "question":"A rabbit usually ___ carrots.",
     "options":[{"id":"A","label":"eat"},{"id":"B","label":"eats"},{"id":"C","label":"eating"}],
     "correctOptionId":"B","explanation":"Avec a rabbit, utilise eats."
@@ -81,7 +81,7 @@ Extrait illustratif (un objet montré) : la fonction renvoie **exactement cinq**
 
 - `VALIDATION` : contexte/cours d'entrée invalide, avant tout appel IA ; réponse HTTP 400 appropriée à définir dans les routes.
 - `AI_CONTENT_UNAVAILABLE` : indisponibilité, délai, JSON invalide ou résultat incohérent sans secours adapté ; message générique, HTTP 503 proposé.
-- Secours éditorial volontairement limité : monde `prairie-soleil`, Explorer, FR, thème animaux/nature, objectif `present-simple` avec titre exact de l'exemple ou objectif provisoire `prairie-soleil-explorer-g1` avec titre exact `Structures : les routines`. Ne pas servir le secours si un autre objectif faible est prioritaire ou si le cours ne correspond pas au modèle éditorial (les QCM de secours exigent un cours identique après validation). Autres niveaux, langues ou objectifs : erreur contrôlée plutôt que faux contenu personnalisé.
+- Secours éditorial volontairement limité : monde `prairie-soleil`, Explorer, FR, thème animaux/nature, objectif `prairie-soleil-explorer-g1-rev2` avec titre exact `Décrire les habitudes au présent simple` (migration 006). Les identifiants génériques et anciens ne déclenchent plus le secours. Ne pas servir le secours si un autre objectif faible est prioritaire ou si le cours ne correspond pas au modèle éditorial (les QCM de secours exigent un cours identique après validation). Autres niveaux, langues ou objectifs : erreur contrôlée plutôt que faux contenu personnalisé.
 - Le filtre textuel et les validations de structure ne prouvent ni la vérité des réponses, ni leur adéquation sémantique, ni une modération complète. Avant utilisation par des enfants, prévoir une validation pédagogique et une modération adaptée, et rendre le texte échappé côté frontend. La limite existante de 1500 tokens Groq peut tronquer une série ; prompts compacts, sinon secours/erreur. Pas de modification de `ai.service.js` sans accord.
 
 ## Tests hors ligne
