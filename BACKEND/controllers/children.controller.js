@@ -12,6 +12,7 @@ const {
 // Importation des modeles MySQL
 const childModel = require("../models/child.model");
 const progressModel = require("../models/progress.model");
+const { profileState } = require("../services/profile.service");
 
 
 // ==========================================
@@ -241,8 +242,7 @@ async function buildChildSession(child) {
             schoolYear: child.schoolYear,
             avatar: child.avatar,
             helperLanguage: child.helperLanguage,
-            englishLevel,
-            has_taken_test: englishLevel !== null
+            ...profileState(child, englishLevel)
         },
         accessToken
     };

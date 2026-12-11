@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const { id, str, fail, bcryptHash, transaction, requireOwner } = require('./helpers');
-const fields = 'id,parent_id AS parentId,nickname,school_year AS schoolYear,avatar,helper_language AS helperLanguage,created_at AS createdAt';
+const fields = 'id,parent_id AS parentId,nickname,school_year AS schoolYear,avatar,pet,profile_completed,helper_language AS helperLanguage,created_at AS createdAt';
 function profile({ nickname, schoolYear, avatar='lumi', helperLanguage='fr' }) {
   nickname = str(nickname,'nickname',60); avatar = str(avatar,'avatar',80);
   if (![4,5,6].includes(schoolYear)) fail('VALIDATION','Année scolaire invalide');
