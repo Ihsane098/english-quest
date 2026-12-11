@@ -149,7 +149,7 @@ test("rejects an unknown world, mismatched CEFR, and unknown topic IDs", () => {
 
 test("fallback uses the requested helper language for vocabulary and explanations", async () => {
   const f = fixture(() => { throw new Error("offline"); });
-  const result = await f.service.generateStory(context({ helperLanguage: "es" }));
+  const result = await f.service.generateStory(context({ level: "Starter", cefr: "A1", helperLanguage: "es" }));
 
   assert.equal(result.source, "fallback");
   assert.equal(result.words[0].translation, "conejo");
