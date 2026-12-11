@@ -294,17 +294,19 @@ async function continueChildJourney(sessionData = {}) {
     appState.level = child.englishLevel || 'Starter';
     authState.hasTakenTest = Boolean(child.has_taken_test);
     updateTopBar();
+    // Parcours obligatoire : avatar d'abord, puis test de niveau.
+    if (!child.avatar || child.avatar === 'lumi') {
+        switchView('view-avatar');
+        return;
+    }
     if (!authState.hasTakenTest) {
         await loadPlacementQuestions();
         switchView('view-placement');
         return;
     }
     await loadExistingPlacementResult();
-    if (!child.avatar || child.avatar === 'lumi') switchView('view-avatar');
-    else {
-        await refreshWorldsFromServer();
-        switchView('view-map');
-    }
+    await refreshWorldsFromServer();
+    switchView('view-map');
 }
 
 function showChildPicker(children) {
@@ -378,6 +380,11 @@ async function setAvatar(emoji, name, vibe = '') {
         }
         updateTopBar(); renderCharacterAvatars(); renderInteractiveAdventureMap();
         showBanner('Avatar enregistré ! ' + (name || ''), '🌟');
+        // Une fois l'avatar choisi, lancer immédiatement le test obligatoire.
+        if (authState.role === 'child' && authState.isAuthenticated && !authState.hasTakenTest) {
+            await loadPlacementQuestions();
+            switchView('view-placement');
+        }
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
@@ -504,8 +511,13 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Le test est terminé : quitter automatiquement l'écran de placement.
-        switchView('view-map');
+        // Le premier monde est le point de départ commun ; le niveau IA
+        // déterminera la difficulté du cours généré à l'intérieur du monde.
+        const firstWorld = mapWorldsConfig.find(item => item.id === 1);
+        if (firstWorld && !(appState.worlds || []).some(item => item.id === firstWorld.key)) {
+            appState.worlds = [...(appState.worlds || []), { id: firstWorld.key, status: 'unlocked', mastery: 0 }];
+        }
+        openWorld(1);
     } catch (error) {
         showBanner(error.message, '⚠️');
         if (submitButton) { submitButton.disabled = false; submitButton.textContent = '✨ Analyser mon Niveau avec Lumi'; }
@@ -556,7 +568,12 @@ async function openWorld(worldId) {
     if (!authState.hasTakenTest) return showBanner('Le test de niveau est obligatoire.', '🎯');
     const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
-    const state = (appState.worlds || []).find(item => item.id === world.key);
+    let state = (appState.worlds || []).find(item => item.id === world.key);
+    // Le monde 1 est toujours ouvert après la validation du test initial.
+    if (!state && worldId === 1 && authState.hasTakenTest) {
+        state = { id: world.key, status: 'unlocked', mastery: 0 };
+        appState.worlds = [...(appState.worlds || []), state];
+    }
     if (!state || !['unlocked', 'completed'].includes(state.status)) return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     appState.activeWorldId = worldId;
     document.body.setAttribute('data-world', world.key);
