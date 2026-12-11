@@ -8,7 +8,6 @@ require("dotenv").config();
 const authRoutes = require("./routes/auth.routes");
 const childrenRoutes = require("./routes/children.routes");
 const levelTestRoutes = require("./routes/level-test.routes");
-const lumiChatRoutes = require("./routes/lumi-chat.routes");
 const lumiRoutes = require("./routes/lumi.routes");
 
 // Initialisation du serveur
@@ -34,9 +33,6 @@ app.use("/children", childrenRoutes);
 
 // Routes du test de niveau intelligent
 app.use("/api/level-test", levelTestRoutes);
-
-// Conversation vocale de Lumi (prototype)
-app.use("/api/chat", lumiChatRoutes);
 
 // Assistance pédagogique contrôlée de Lumi (stories et pratique orale)
 app.use("/api/lumi", lumiRoutes);
