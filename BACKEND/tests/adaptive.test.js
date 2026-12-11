@@ -15,7 +15,7 @@ test('CurioFun : intégrité adaptative',async t=>{
   const [ws]=await exec('SELECT id FROM worlds WHERE active=TRUE ORDER BY sort_order');
   assert.deepEqual(ws.map(w=>w.id),['prairie-soleil','cascade-cristal','sommets-etoiles','chateau-nuages']);
   const [[old]]=await exec("SELECT COUNT(*) AS n FROM activities WHERE active=TRUE AND id IN ('forest','castle','village','placement','final','speaking')"); assert.equal(Number(old.n),0);
-  const [objectives]=await exec('SELECT world_id,english_level,SUM(is_required) AS n FROM world_objectives WHERE active=TRUE GROUP BY world_id,english_level'); assert.equal(objectives.length,12); assert.ok(objectives.every(r=>Number(r.n)>=5));
+  const [objectives]=await exec('SELECT world_id,english_level,COUNT(*) AS total,SUM(is_required) AS n FROM world_objectives WHERE active=TRUE GROUP BY world_id,english_level'); assert.equal(objectives.length,12); assert.ok(objectives.every(r=>Number(r.n)===5 && Number(r.total)===6));
   const [p]=await exec('INSERT INTO parents(name,email,password_hash) VALUES (?,?,?)',['Parent test',randomUUID()+'@example.invalid','!test-only-disabled!']);
   const pin='$2b$10$/fheGBFSTHifNBKXXemKXewKf9zyG4mmSLt.nTbxdTuBY54b/UDM6';
   async function child(){const [r]=await exec('INSERT INTO children(parent_id,nickname,pin_hash,school_year) VALUES (?,?,?,5)',[p.insertId,randomUUID(),pin]);return r.insertId;}
@@ -28,7 +28,9 @@ test('CurioFun : intégrité adaptative',async t=>{
    await assert.rejects(exec('UPDATE child_world_progress SET mastery_percentage=101 WHERE child_id=? AND world_id=?',[c,w]),{code:'ER_CHECK_CONSTRAINT_VIOLATED'});
    await assert.rejects(exec('INSERT INTO child_world_progress(child_id,world_id) VALUES (?,?)',[c,w]),{code:'ER_DUP_ENTRY'});
   });
-  const obj=w+'-starter-v1';
+  const obj=w+'-starter-v1-rev2';
+  const [[activeObj]]=await exec('SELECT active FROM world_objectives WHERE id=?',[obj]); assert.equal(Number(activeObj.active),1);
+  const [[legacyObj]]=await exec('SELECT active FROM world_objectives WHERE id=?',[w+'-starter-v1']); assert.equal(Number(legacyObj.active),0);
   await t.test('Mémoire pédagogique : compteurs cohérents',async()=>{
    await exec('INSERT INTO child_objective_progress(child_id,objective_id,total_answers,correct_answers,incorrect_answers,mastery_percentage) VALUES (?,?,4,3,1,75)',[c,obj]);
    await assert.rejects(exec('UPDATE child_objective_progress SET incorrect_answers=2 WHERE child_id=? AND objective_id=?',[c,obj]),{code:'ER_CHECK_CONSTRAINT_VIOLATED'});
@@ -37,7 +39,7 @@ test('CurioFun : intégrité adaptative',async t=>{
   const cid=content.insertId;
   const addQ=(objective)=>exec("INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (?,?,?,?,?,'Choose',?,'a','Explanation','easy',1)",[cid,objective,c,w,level,JSON.stringify([{id:'a',text:'Apple'},{id:'b',text:'Dog'}])]);
   await t.test('Périmètre du contenu et de l’objectif',async()=>{
-   await assert.rejects(addQ('cascade-cristal-starter-v1'),{code:'ER_NO_REFERENCED_ROW_2'});
+   await assert.rejects(addQ('cascade-cristal-starter-v1-rev2'),{code:'ER_NO_REFERENCED_ROW_2'});
    await assert.rejects(exec("INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (?,?,?,?,'exercise','Test',JSON_OBJECT(),'fallback')",[other,w,cid,level]),{code:'ER_NO_REFERENCED_ROW_2'});
   });
   const [question]=await addQ(obj),qid=question.insertId;

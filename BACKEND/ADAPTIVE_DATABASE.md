@@ -49,3 +49,12 @@ Les quatre IDs demandés sont actifs et ordonnés 1–4. Les anciens mondes et l
 
 ## Installation
 Ancienne base : sauvegarder ; appliquer 003 si absente, puis 004, 005 et seed.sql. Ne pas relancer schema.sql comme substitut à une migration. Nouvelle base : schema.sql puis 001 à 005 puis seed.sql ; `prepare-test-sql.js` génère le même ordre pour curiofun_test. Exécuter le script via mysql CLI (DELIMITER de la migration 002 supporté), arrêter à la première erreur, sans --force. Les tests existants changent la référence forest devenue inactive vers prairie-soleil-vocabulary ; le nouveau fichier `tests/adaptive.test.js` teste les contraintes avec rollback. Les tests Node.js nécessitent un vrai MySQL ; non exécutés dans l’environnement de préparation.
+
+## Catalogue pédagogique V2 (006) — proposition à valider
+
+- Appliquer 006 après 005. Le seed contient également le catalogue V2 pour les installations directes schema + seed ; le rejeu ne crée pas de doublons.
+- Les 72 identifiants historiques sont conservés mais désactivés ; les 72 nouveaux objectifs portent le suffixe -rev2 (60 obligatoires, 12 facultatifs).
+- Les quatre thèmes sont animaux/nature, couleurs/météo, expressions orales/émotions et vocabulaire/révision.
+- Le backend doit filtrer active=1, le monde et le niveau ; les résultats associés aux anciens identifiants restent historiques et ne doivent pas être reportés automatiquement aux nouveaux objectifs.
+- Le recalcul de la maîtrise, le traitement des contenus déjà générés, la politique relative aux mondes précédemment débloqués et les fallbacks IA doivent être coordonnés avec Doha avant une migration partagée.
+- Les tests adaptatifs ciblent désormais le catalogue V2 ; installer 006 sur la base de test avant de les lancer.
