@@ -504,6 +504,8 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
+        // Le test est terminé : quitter automatiquement l'écran de placement.
+        switchView('view-map');
     } catch (error) {
         showBanner(error.message, '⚠️');
         if (submitButton) { submitButton.disabled = false; submitButton.textContent = '✨ Analyser mon Niveau avec Lumi'; }
