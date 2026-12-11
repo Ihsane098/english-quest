@@ -8,6 +8,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../services/explanation.service.js"), "utf8");
 const fallbackExplanations = require("../data/fallback-explanations");
+const objectiveCatalog = require("../data/objective-catalog");
 
 function fixture(aiResponse) {
   const moduleObject = { exports: {} };
@@ -19,7 +20,8 @@ function fixture(aiResponse) {
         return aiResponse(...args);
       }
     },
-    "../data/fallback-explanations": fallbackExplanations
+    "../data/fallback-explanations": fallbackExplanations,
+    "../data/objective-catalog": objectiveCatalog
   };
   vm.runInNewContext(source, {
     module: moduleObject,
