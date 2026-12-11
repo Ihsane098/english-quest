@@ -9,7 +9,7 @@ const authRoutes = require("./routes/auth.routes");
 const childrenRoutes = require("./routes/children.routes");
 const levelTestRoutes = require("./routes/level-test.routes");
 const learningRoutes = require("./routes/learning.routes");
-const lumiChatRoutes = require("./routes/lumi-chat.routes");
+const lumiRoutes = require("./routes/lumi.routes");
 
 // Initialisation du serveur
 const app = express();
@@ -38,8 +38,9 @@ app.use("/api/level-test", levelTestRoutes);
 // Catalogue et consultation de la progression
 app.use("/api/learning", learningRoutes);
 
-// Conversation vocale de Lumi (prototype)
-app.use("/api/chat", lumiChatRoutes);
+// Histoires et pratique orale guidee (pas de chat libre).
+app.use("/api/lumi", lumiRoutes);
+app.post("/api/chat", (req,res) => res.status(410).json({message:"Utiliser /api/lumi/practice"}));
 
 // Demarrage du serveur
 app.listen(PORT, () => {

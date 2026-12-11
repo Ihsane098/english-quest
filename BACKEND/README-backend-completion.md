@@ -27,4 +27,7 @@ Le catalogue SQL actuel est provisoire et ne constitue pas encore le parcours pe
 ## Validation
 
 Depuis BACKEND : node --test tests/level-test.controller.test.js
-Les tests simules n'appellent ni MySQL ni Groq. Tester ensuite les routes avec une base fictive et une vraie configuration locale. Ne pas exposer le backend sur Internet avant verification des protections, y compris LUMI_CHAT_REQUIRE_AUTH=true, limites de cout et gestion des sessions.
+Les tests simules n'appellent ni MySQL ni Groq. Tester ensuite les routes avec une base fictive et une vraie configuration locale. Ne pas exposer le backend sur Internet avant verification des protections, y compris les limites de cout et la gestion des sessions.
+
+## Services pedagogiques Lumi
+Voir [Contrats Lumi](README-lumi-api.md). L'ancien POST /api/chat renvoie 410. Aucun changement frontend ni nouvelle migration SQL pour ce lot.
