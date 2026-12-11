@@ -686,9 +686,9 @@ function speakPreview(text) {
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
 async function renderInteractiveStoryText(storyText, vocabulary) {
     const words = Array.isArray(vocabulary) ? vocabulary : [];
-    const parts = String(storyText || '').split(/(\\s+)/);
+    const parts = String(storyText || '').split(/(\s+)/);
     return parts.map(part => {
-        if (!part || /^\\s+$/.test(part)) return part;
+        if (!part || /^\s+$/.test(part)) return part;
         const normalized = part.toLowerCase().replace(/^[^a-z]+|[^a-z']+$/gi, '');
         const index = words.findIndex(item => String(item.en || item.word || '').toLowerCase() === normalized);
         if (index < 0) return escapeHtml(part);
