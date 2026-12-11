@@ -646,21 +646,8 @@ function showBanner(text, icon = '✨') {
     window.bannerTimer = setTimeout(() => box.classList.add('hidden'), 2200);
 }
 
-function answerPreviewQuiz(isCorrect) {
-    updateDailyStreakOnInteraction(false);
-    if (isCorrect) {
-        appState.stars += 1;
-        appState.coins += 10;
-        updateTopBar();
-        syncProgress();
-        showBanner('Cat = 🐱 +1 ⭐', '🌟');
-    } else {
-        if (!appState.weakTopics.includes('animaux')) {
-            appState.weakTopics.push('animaux');
-        }
-        syncProgress();
-        showBanner('Cat = 🐱 ! On renforce les animaux 💡', '💡');
-    }
+function answerPreviewQuiz() {
+    showBanner('Termine une activité pour enregistrer ta progression avec Lumi.', '📚');
 }
 
 function addPreviewStreak() {
