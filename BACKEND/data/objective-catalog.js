@@ -54,6 +54,13 @@ function normalize(value) {
     .toLowerCase();
 }
 
+function matchesWorldTheme(value, worldId) {
+  const theme = WORLD_THEMES[worldId];
+  if (!theme || typeof value !== "string") return false;
+  const searchableText = normalize(value);
+  return theme.keywords.some((keyword) => searchableText.includes(normalize(keyword)));
+}
+
 function objectiveIdFor(worldId, level, suffix) {
   const levelKey = LEVEL_KEYS[level];
   if (!WORLD_THEMES[worldId] || !levelKey || !SUFFIX_CATEGORIES[suffix]) {
@@ -106,5 +113,6 @@ module.exports = {
   SUFFIX_CATEGORIES,
   OBJECTIVE_IDS,
   objectiveIdFor,
+  matchesWorldTheme,
   validateObjective
 };
