@@ -5,7 +5,8 @@ const fallbackStories = require("../data/fallback-stories");
 const {
   WORLD_THEMES,
   validateObjective,
-  objectiveIdFor
+  objectiveIdFor,
+  matchesWorldTheme
 } = require("../data/objective-catalog");
 
 const LEVELS = {
@@ -93,6 +94,9 @@ function validateStoryInput(context) {
   const topic = context.topic === undefined
     ? world.theme
     : plainText(context.topic, 100, "topic");
+  if (!matchesWorldTheme(topic, worldId)) {
+    throw serviceError("OBJECTIVE_THEME_MISMATCH", "Story topic conflicts with the frontend world theme: " + world.theme);
+  }
 
   const helperLanguage = context.helperLanguage === undefined
     ? "fr"
