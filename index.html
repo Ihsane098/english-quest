@@ -162,7 +162,7 @@
     <!-- Barre supérieure -->
     <header class="relative z-20 max-w-6xl w-full mx-auto mb-4 surface-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-            <span id="top-avatar-display" class="text-3xl bg-sky-100 w-12 h-12 rounded-2xl flex items-center justify-center border-2 border-sky-300 shadow-sm">👧🏽</span>
+            <span id="top-avatar-display" class="text-3xl bg-sky-100 w-12 h-12 rounded-2xl flex items-center justify-center border-2 border-sky-300 shadow-sm"><img class="character-image character-image--top" src="./assets/avatars/avatar-3.webp" alt=""></span>
             <div>
                 <div class="font-game font-bold text-lg text-sky-900 leading-none">
                     CurioFun • <span id="top-user-name" class="text-sky-600">Lina</span>
@@ -217,7 +217,7 @@
 
                         <button type="button" id="btn-role-child" onclick="selectUserRole('child')" class="tile-choice tile-mint tile-selected">
                             <span class="tile-arrow">↗</span>
-                            <div class="w-12 h-12 rounded-2xl bg-teal-200/80 flex items-center justify-center text-2xl mb-2">🧒</div>
+                            <div class="w-12 h-12 rounded-2xl bg-teal-200/80 flex items-center justify-center text-2xl mb-2"><img class="character-image character-image--role" src="./assets/avatars/avatar-1.webp" alt=""></div>
                             <div class="font-game font-bold text-xl text-slate-900">Explorer</div>
                             <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Débuter la quête</div>
                         </button>
@@ -242,31 +242,9 @@
                 </p>
 
                 <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                    <button type="button" onclick="setAvatar('👧🏽', 'Maya', 'Tresses • Curieuse')" class="tile-choice tile-peach">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-5xl mb-1">👧🏽</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Maya</div>
-                        <div class="text-xs font-bold text-slate-600">Tresses • Curieuse</div>
-                    </button>
-                    <button type="button" onclick="setAvatar('👦🏻', 'Léo', 'Blond • Énergique')" class="tile-choice tile-mint">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-5xl mb-1">👦🏻</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Léo</div>
-                        <div class="text-xs font-bold text-slate-600">Blond • Énergique</div>
-                    </button>
-                    <button type="button" onclick="setAvatar('👧🏻', 'Chloé', 'Créative • Rêveuse')" class="tile-choice tile-sun">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-5xl mb-1">👧🏻</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Chloé</div>
-                        <div class="text-xs font-bold text-slate-600">Créative • Rêveuse</div>
-                    </button>
-                    <button type="button" onclick="setAvatar('👦🏾', 'Adam', 'Bouclé • Courageux')" class="tile-choice tile-berry">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-5xl mb-1">👦🏾</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Adam</div>
-                        <div class="text-xs font-bold text-slate-600">Bouclé • Courageux</div>
-                    </button>
+                    <!-- Les sept cartes sont générées par renderCharacterAvatars() dans appfr.js. -->
                 </div>
+
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                     <button type="button" onclick="setPet('🐉 Sparky')" class="tile-choice tile-mint">

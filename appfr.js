@@ -44,16 +44,62 @@ const appState = {
     currentWorldQuestionIndex: 0
 };
 
+// Les anciens identifiants sont conservés pour les profils déjà enregistrés.
 const AVATAR_CHARACTERS = [
-    { emoji: '👧🏽', name: 'Maya', vibe: 'Tresses • Curieuse' },
-    { emoji: '👦🏻', name: 'Léo', vibe: 'Blond • Énergique' },
-    { emoji: '👧🏻', name: 'Chloé', vibe: 'Créative • Rêveuse' },
-    { emoji: '👦🏾', name: 'Adam', vibe: 'Bouclé • Courageux' },
-    { emoji: '🧒🏼', name: 'Sam', vibe: 'Malin • Joueur' },
-    { emoji: '👧🏾', name: 'Noor', vibe: 'Souriante • Exploratrice' },
-    { emoji: '🧒🏽', name: 'Yanis', vibe: 'Observateur • Calme' },
-    { emoji: '👧🏼', name: 'Zoé', vibe: 'Joyeuse • Astucieuse' }
+    {
+        "emoji": "👧🏽",
+        "name": "Maya",
+        "vibe": "Curieuse • Aventurière",
+        "image": "avatar-3.webp"
+    },
+    {
+        "emoji": "👦🏻",
+        "name": "Léo",
+        "vibe": "Blond • Énergique",
+        "image": "avatar-1.webp"
+    },
+    {
+        "emoji": "👧🏻",
+        "name": "Chloé",
+        "vibe": "Créative • Rêveuse",
+        "image": "avatar-2.webp"
+    },
+    {
+        "emoji": "👦🏾",
+        "name": "Adam",
+        "vibe": "Bouclé • Courageux",
+        "image": "avatar-4.webp"
+    },
+    {
+        "emoji": "🧒🏼",
+        "name": "Sam",
+        "vibe": "Malin • Joueur",
+        "image": "avatar-6.webp"
+    },
+    {
+        "emoji": "👧🏾",
+        "name": "Noor",
+        "vibe": "Souriante • Exploratrice",
+        "image": "avatar-7.webp"
+    },
+    {
+        "emoji": "👧🏼",
+        "name": "Zoé",
+        "vibe": "Joyeuse • Astucieuse",
+        "image": "avatar-5.webp"
+    }
 ];
+
+function resolveAvatar(value) {
+    const legacy = value === '🧒🏽' ? '🧒🏼' : value;
+    return AVATAR_CHARACTERS.find(char => char.emoji === legacy || char.image === legacy || char.image.replace('.webp', '') === legacy) || AVATAR_CHARACTERS[0];
+}
+
+function avatarImage(value, size) {
+    const character = resolveAvatar(value);
+    return `<img class="character-image character-image--${size}" src="./assets/avatars/${character.image}" alt="" decoding="async">`;
+}
+
 
 const mapWorldsConfig = [
     {
@@ -170,7 +216,7 @@ function updateTopBar() {
     const starsEl = document.getElementById('top-stars');
     const coinsEl = document.getElementById('top-coins');
 
-    if (avatarEl) avatarEl.textContent = appState.avatar;
+    if (avatarEl) avatarEl.innerHTML = avatarImage(appState.avatar, 'top');
     if (nameEl) nameEl.textContent = appState.username;
     if (streakEl) streakEl.textContent = appState.streak;
     if (starsEl) starsEl.textContent = appState.stars;
@@ -217,14 +263,14 @@ function renderCharacterAvatars() {
     const colors = ['btn-orange', 'btn-emerald', 'btn-gold', 'btn-pink'];
 
     container.innerHTML = AVATAR_CHARACTERS.map((char, idx) => {
-        const isSelected = appState.avatar === char.emoji;
+        const isSelected = resolveAvatar(appState.avatar).emoji === char.emoji;
         const activeRing = isSelected ? 'ring-4 ring-white scale-[1.03]' : 'opacity-95 hover:opacity-100';
 
         return `
             <button type="button"
                 onclick="setAvatar('${char.emoji}', '${char.name}', '${char.vibe.replace(/'/g, "\\'")}')"
-                class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
-                <div class="text-5xl leading-none">${char.emoji}</div>
+                aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
+                <div class="character-portrait">${avatarImage(char.emoji, 'card')}</div>
                 <div class="text-base font-bold mt-2">${char.name}</div>
                 <div class="text-[11px] opacity-95 mt-0.5">${char.vibe}</div>
             </button>
@@ -242,7 +288,7 @@ function setAvatar(emoji, name, vibe = '') {
     syncProgress();
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
-    showBanner(`${name} ${emoji}${vibe ? ' • ' + vibe : ''}`, '🌟');
+    showBanner(`${name}${vibe ? ' • ' + vibe : ''}`, '🌟');
 }
 
 function setPet(petText) {
@@ -271,7 +317,7 @@ function renderInteractiveAdventureMap() {
                 }">
                 ${isCurrent ? `
                     <span class="mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950">
-                        ${appState.avatar} Ici
+                        ${avatarImage(appState.avatar, 'map')} Ici
                     </span>
                 ` : `
                     <span class="mb-1 text-[11px] font-bold text-emerald-200">

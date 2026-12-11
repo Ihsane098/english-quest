@@ -133,3 +133,12 @@ h1, h2, h3, h4, .font-game {
     background: linear-gradient(160deg, #059669 0%, #ea580c 100%);
     border-color: #fde047;
 }
+
+/* Illustrations des avatars CurioFun : aucun changement de navigation. */
+.character-image { display:block; object-fit:contain; object-position:center bottom; max-width:100%; }
+.character-image--top { width:100%; height:100%; padding:2px; border-radius:inherit; }
+#top-avatar-display { overflow:hidden; }
+.character-portrait { display:flex; justify-content:center; align-items:flex-end; width:100%; height:clamp(86px,13vw,122px); }
+.character-image--card { width:100%; height:100%; }
+.character-image--role { width:100%; height:100%; padding:2px; }
+.character-image--map { display:inline-block; width:25px; height:25px; vertical-align:middle; margin-right:3px; }
