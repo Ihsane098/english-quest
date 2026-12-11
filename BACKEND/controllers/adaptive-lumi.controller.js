@@ -258,10 +258,12 @@ const progressModel = require('../models/progress.model');
 const storyService = require('../services/story.service');
 const explanationService = require('../services/explanation.service');
 
-module.exports = createAdaptiveLumiController({
+const controller = createAdaptiveLumiController({
   pool,
   childModel,
   progressModel,
   storyService,
   explanationService
 });
+
+module.exports = { ...controller, createAdaptiveLumiController };
