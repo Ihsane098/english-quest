@@ -545,7 +545,7 @@ async function loadLessonForWorld(world) {
         appState.currentLesson = lesson;
         renderLesson(lesson);
     } catch (error) {
-        if (panel) panel.textContent = error.message + ' (La route de génération de cours est en préparation côté backend.)';
+        if (panel) panel.textContent = error.message;
     }
 }
 
@@ -571,7 +571,7 @@ async function loadExercisesForLesson() {
         appState.currentExerciseSet = exercises;
         appState.attemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'attempt-' + Date.now() + '-' + Math.random().toString(16).slice(2));
         renderExercises(exercises);
-    } catch (error) { if (panel) panel.textContent = error.message + ' (API exercices en préparation.)'; }
+    } catch (error) { if (panel) panel.textContent = error.message; }
 }
 
 function renderExercises(exercises) {
@@ -692,7 +692,19 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
-async async function generateNewAIStory() {
+async function renderInteractiveStoryText(storyText, vocabulary) {
+    const words = Array.isArray(vocabulary) ? vocabulary : [];
+    const parts = String(storyText || '').split(/(\\s+)/);
+    return parts.map(part => {
+        if (!part || /^\\s+$/.test(part)) return part;
+        const normalized = part.toLowerCase().replace(/^[^a-z]+|[^a-z']+$/gi, '');
+        const index = words.findIndex(item => String(item.en || item.word || '').toLowerCase() === normalized);
+        if (index < 0) return escapeHtml(part);
+        return '<button type="button" class="story-word" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(part) + '</button>';
+    }).join('');
+}
+
+async function generateNewAIStory() {
     const rawEl = document.getElementById('story-english-raw');
     const box = document.getElementById('story-comprehension-box');
     const vocabularyBox = document.getElementById('story-vocabulary');
@@ -710,7 +722,7 @@ async async function generateNewAIStory() {
         const emoji = document.getElementById('story-visual-emoji');
         if (title) title.textContent = result.title || ('Une aventure dans ' + world.title);
         if (emoji) emoji.textContent = world.icon;
-        if (rawEl) rawEl.textContent = storyText || 'L’histoire arrive bientôt !';
+        if (rawEl) rawEl.innerHTML = renderInteractiveStoryText(storyText || 'L’histoire arrive bientôt !', Array.isArray(result.vocabulary) ? result.vocabulary : []);
         const vocab = Array.isArray(result.vocabulary) ? result.vocabulary : [];
         if (vocabularyBox) vocabularyBox.innerHTML = vocab.map((item,index) =>
             '<button type="button" class="story-word px-3 py-1 rounded-full bg-white/80" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(item.en || item.word || '') + '</button>'
