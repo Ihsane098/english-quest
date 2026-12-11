@@ -226,6 +226,15 @@ function updateTopBar() {
 function selectUserRole(role) {
     if (!['parent', 'child'].includes(role)) return;
 
+    if (typeof authState !== 'undefined' && authState.role !== role) {
+        authState.isAuthenticated = false;
+        authState.userId = null;
+        authState.token = '';
+        try {
+            localStorage.removeItem(APP_CONFIG.storageKeys.auth);
+        } catch (error) {}
+    }
+
     appState.role = role;
     if (typeof authState !== 'undefined') {
         authState.role = role;
