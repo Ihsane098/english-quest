@@ -884,7 +884,7 @@ function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
 }
 
 async function requestLumiGroqReply(message) {
-    if (!window.APP_CONFIG?.backendBaseUrl || !APP_CONFIG.endpoints?.lumiChat) {
+    if (typeof APP_CONFIG === 'undefined' || !APP_CONFIG.backendBaseUrl || !APP_CONFIG.endpoints?.lumiChat) {
         throw new Error("Backend Lumi non configuré. Lance le backend local.");
     }
 
