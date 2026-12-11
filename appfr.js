@@ -681,35 +681,68 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
-async function generateNewAIStory() {
+async async function generateNewAIStory() {
     const rawEl = document.getElementById('story-english-raw');
-    const lineEl = document.getElementById('story-interactive-line');
     const box = document.getElementById('story-comprehension-box');
-    if (rawEl) rawEl.textContent = 'Lumi écrit une histoire pour toi…';
+    const vocabularyBox = document.getElementById('story-vocabulary');
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    if (rawEl) rawEl.textContent = 'Lumi prépare une histoire adaptée à ce monde…';
     if (box) box.textContent = '';
+    if (vocabularyBox) vocabularyBox.textContent = '';
     try {
-        const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
-        const story = await learningApi.getStory(world.key);
-        appState.currentStory = story;
-        const storyText = story.story || story.content || story.text || story.english || '';
-        if (rawEl) rawEl.textContent = storyText;
-        if (lineEl) lineEl.textContent = storyText;
-        if (box) box.innerHTML = (story.questions || []).slice(0,3).map((q,index) =>
-            '<div class="p-4 rounded-xl bg-emerald-50 text-left my-3"><p class="font-bold">' + (index+1) + '. ' + escapeHtml(q.question) + '</p>' +
-            (q.options || []).map(option => '<label class="block p-2 bg-white rounded-lg my-1"><input type="radio" name="story_' + escapeHtml(q.id) + '" value="' + escapeHtml(option.id || option.label) + '"> ' + escapeHtml(option.label) + '</label>').join('') + '</div>'
+        const result = await learningApi.getStory(world.key);
+        appState.currentStory = result;
+        appState.storyAttemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'story-' + Date.now());
+        const storyText = result.story || result.content || result.text || result.english || '';
+        const title = document.getElementById('story-title');
+        const emoji = document.getElementById('story-visual-emoji');
+        if (title) title.textContent = result.title || ('Une aventure dans ' + world.title);
+        if (emoji) emoji.textContent = world.icon;
+        if (rawEl) rawEl.textContent = storyText || 'L’histoire arrive bientôt !';
+        const vocab = Array.isArray(result.vocabulary) ? result.vocabulary : [];
+        if (vocabularyBox) vocabularyBox.innerHTML = vocab.map((item,index) =>
+            '<button type="button" class="story-word px-3 py-1 rounded-full bg-white/80" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(item.en || item.word || '') + '</button>'
         ).join('');
-        if (!story.story && !story.content && !story.text && !story.english && rawEl) rawEl.textContent = JSON.stringify(story);
-        speakPreview(rawEl?.textContent || '');
+        if (box) {
+            const questions = Array.isArray(result.questions) ? result.questions.slice(0,3) : [];
+            box.innerHTML = questions.map((q,index) =>
+                '<fieldset class="p-4 rounded-xl bg-white/90 border border-sky-200 text-left my-3"><legend class="font-bold">' + (index+1) + '. ' + escapeHtml(q.question || '') + '</legend>' +
+                (q.options || []).map(option => '<label class="block p-2 rounded-lg my-1 bg-sky-50"><input type="radio" name="story_' + escapeHtml(q.id) + '" value="' + escapeHtml(option.id || option.label) + '"> ' + escapeHtml(option.label) + '</label>').join('') + '</fieldset>'
+            ).join('') + (questions.length ? '<button type="button" onclick="submitStoryComprehension()" class="cta-primary w-full p-3 rounded-xl font-bold">Valider mes réponses</button>' : '<p class="text-sm text-slate-600">Les questions de compréhension seront bientôt disponibles.</p>');
+        }
+        if (storyText) speakPreview(storyText);
     } catch (error) {
-        if (rawEl) rawEl.textContent = error.message + ' (Contrat Story à confirmer côté backend.)';
+        if (rawEl) rawEl.textContent = error.message;
+        showBanner(error.message, '⚠️');
     }
 }
 
-
-function answerStoryComprehension() {
-    showBanner('Les réponses de compréhension seront validées par le serveur.', '🔐');
+function showStoryWordTranslation(index) {
+    const item = appState.currentStory?.vocabulary?.[index];
+    if (!item) return;
+    showBanner((item.en || item.word || '') + ' : ' + (item.translation || item.fr || 'Traduction indisponible'), '💡');
 }
 
+async function submitStoryComprehension() {
+    const story = appState.currentStory;
+    if (!story?.contentId) return showBanner('Cette histoire ne permet pas encore de soumettre les réponses.', 'ℹ️');
+    const questions = (story.questions || []).slice(0,3);
+    const answers = questions.map(q => ({
+        questionId: q.id,
+        selectedOptionId: document.querySelector('input[name="story_' + CSS.escape(q.id) + '"]:checked')?.value || ''
+    }));
+    if (questions.length !== 3 || answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds aux trois questions avant de valider.', '📝');
+    try {
+        const result = await learningApi.submit({ contentId: story.contentId, attemptKey: appState.storyAttemptKey, answers });
+        const box = document.getElementById('story-comprehension-box');
+        if (box) box.insertAdjacentHTML('beforeend', '<div class="rounded-xl bg-emerald-50 p-4 mt-3"><strong>Résultat : ' + Number(result.score ?? 0) + '</strong><p>' + escapeHtml(result.feedback || result.explanation || 'Bravo pour tes efforts !') + '</p></div>');
+        await syncProgress();
+        await refreshWorldsFromServer();
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
+function answerStoryComprehension() { submitStoryComprehension(); }
 
 function prepareOralPromptForWorld(world) {
     const promptEl = document.getElementById('oral-prompt');
