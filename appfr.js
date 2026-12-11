@@ -709,6 +709,32 @@ async function completeCurrentMapWorld() {
 }
 
 
+// Ouvre le test ou affiche le résultat déjà enregistré depuis le bouton « Niveau ».
+function showSavedLevel() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant pour consulter ton niveau.', '🔐');
+        switchView('view-intro');
+        return;
+    }
+    switchView('view-placement');
+}
+
+function renderSavedPlacementResult(result) {
+    const container = document.getElementById('placement-test-box');
+    if (!container || !result) return;
+    const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+    container.innerHTML = `
+        <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left">
+            <h3 class="font-game text-2xl text-amber-300 mb-3">🌟 Ton résultat de niveau</h3>
+            <p class="text-white text-lg font-bold">Niveau : ${escapeHtml(result.level || appState.level || 'Starter')}</p>
+            <p class="text-amber-100 font-bold mt-1">CECRL : ${escapeHtml(result.cefr || appState.cefr || 'A1')}</p>
+            ${result.score !== undefined ? '<p class="text-white mt-2">Score : ' + escapeHtml(result.score) + '</p>' : ''}
+            ${weaknesses.length ? '<p class="text-amber-200 font-bold mt-4">À renforcer :</p><ul class="list-disc pl-5 text-white">' + weaknesses.map(topic => '<li>' + escapeHtml(topic) + '</li>').join('') + '</ul>' : '<p class="text-emerald-200 mt-3">Bravo ! Ton évaluation est enregistrée.</p>'}
+        </div>
+    `;
+}
+
+
 function switchView(id) {
     ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
@@ -716,8 +742,13 @@ function switchView(id) {
     document.getElementById(id)?.classList.remove('hidden');
     if (id === 'view-avatar') { renderCharacterAvatars(); renderInteractiveAdventureMap(); }
     if (id === 'view-placement') {
-        if (authState.hasTakenTest) loadExistingPlacementResult();
-        else if (!PLACEMENT_TEST_QUESTIONS.length) loadPlacementQuestions();
+        if (authState.hasTakenTest) {
+            loadExistingPlacementResult().then(result => renderSavedPlacementResult(result));
+        } else if (!PLACEMENT_TEST_QUESTIONS.length) {
+            loadPlacementQuestions();
+        } else {
+            renderPlacementTest();
+        }
     }
     if (id === 'view-map') refreshWorldsFromServer();
     if (id === 'view-story') generateNewAIStory();
