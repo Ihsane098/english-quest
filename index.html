@@ -225,6 +225,12 @@
 
                     <input type="text" id="input-player-name" placeholder="Ton prénom (ex: Lina)"
                         class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-xl text-center focus:outline-none focus:border-sky-500">
+                    <input type="password" id="input-player-pass"
+                        placeholder="Code PIN du profil enfant (4 à 8 chiffres)"
+                        inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8"
+                        autocomplete="off"
+                        class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-lg text-center focus:outline-none focus:border-sky-500">
+                    <p class="text-xs font-bold text-slate-500">Connecte-toi avec le pseudonyme et le PIN créés par ton parent.</p>
                 </div>
 
                 <button type="button" onclick="startAdventureFlow()" class="cta-primary font-game font-bold px-10 py-4 rounded-2xl text-xl sm:text-2xl">
