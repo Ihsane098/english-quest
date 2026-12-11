@@ -10,6 +10,7 @@ const childrenRoutes = require("./routes/children.routes");
 const levelTestRoutes = require("./routes/level-test.routes");
 const learningRoutes = require("./routes/learning.routes");
 const lumiRoutes = require("./routes/lumi.routes");
+const worldRoutes = require("./routes/world.routes");
 
 // Initialisation du serveur
 const app = express();
@@ -37,6 +38,7 @@ app.use("/api/level-test", levelTestRoutes);
 
 // Catalogue et consultation de la progression
 app.use("/api/learning", learningRoutes);
+app.use("/api/worlds", worldRoutes);
 
 // Histoires et pratique orale guidee (pas de chat libre).
 app.use("/api/lumi", lumiRoutes);

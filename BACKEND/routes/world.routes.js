@@ -1,0 +1,11 @@
+"use strict";
+const express = require("express");
+const authenticate = require("../middleware/auth.middleware");
+const authorizeRoles = require("../middleware/role.middleware");
+const controller = require("../controllers/world.controller");
+const router = express.Router();
+router.use(authenticate, authorizeRoles("child"));
+router.get("/", controller.list);
+router.get("/:id/progress", controller.progress);
+router.post("/:id/complete", controller.complete);
+module.exports = router;
