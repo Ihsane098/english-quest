@@ -4,7 +4,15 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const authenticate = require('../middleware/auth.middleware');
 const authorizeRoles = require('../middleware/role.middleware');
-const controller = require('../controllers/adaptive-lumi.controller');
+const { createAdaptiveLumiController } = require('../controllers/adaptive-lumi.controller');
+const pool = require('../config/db');
+const childModel = require('../models/child.model');
+const progressModel = require('../models/progress.model');
+const storyService = require('../services/story.service');
+const explanationService = require('../services/explanation.service');
+const controller = createAdaptiveLumiController({
+  pool, childModel, progressModel, storyService, explanationService
+});
 
 const router = express.Router();
 const common = {
