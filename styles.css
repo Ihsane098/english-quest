@@ -142,3 +142,20 @@ h1, h2, h3, h4, .font-game {
 .character-image--card { width:100%; height:100%; }
 .character-image--role { width:100%; height:100%; padding:2px; }
 .character-image--map { display:inline-block; width:25px; height:25px; vertical-align:middle; margin-right:3px; }
+
+
+/* CurioFun: mascotte Lumi et illustrations des mondes */
+.mascot-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
+.home-dragon{width:clamp(145px,24vw,205px);height:auto;filter:drop-shadow(0 12px 10px rgba(76,29,149,.18))}
+.mascot-name{color:#6d28d9;font-size:1rem}
+.companion-fixed{background:linear-gradient(120deg,#fff7ed,#ffedd5);border:2px solid #fdba74;color:#7c2d12}
+#view-avatar .companion-fixed{max-width:34rem;margin-left:auto;margin-right:auto}
+.world-illustration{position:relative;overflow:hidden;border-radius:1.2rem;border:2px solid rgba(255,255,255,.8);box-shadow:0 8px 18px rgba(15,23,42,.12)}
+.world-illustration svg{display:block;width:100%;height:auto;min-height:112px}
+.world-illustration--locked{filter:grayscale(.7);opacity:.7}
+.world-lock-overlay{position:absolute;inset:0;display:grid;place-items:center;font-size:2rem;background:rgba(15,23,42,.18)}
+.mastery-track{height:10px;background:rgba(15,23,42,.18);border-radius:999px;overflow:hidden}
+.mastery-fill{height:100%;background:linear-gradient(90deg,#34d399,#facc15);border-radius:999px;transition:width .7s ease}
+.world-card.is-unlocked{animation:worldReveal .55s ease both}
+@keyframes worldReveal{0%{opacity:.55;transform:translateY(12px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:640px){.home-dragon{width:145px}.world-illustration svg{min-height:100px}}
