@@ -9,7 +9,21 @@ require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const { generateAIResponse } = require("../services/ai.service");
 const { generateStory } = require("../services/story.service");
+
 const { generateExplanation } = require("../services/explanation.service");
+
+// Intercepte uniquement les réponses HTTP en erreur pour afficher le message
+// détaillé renvoyé par Groq. Le corps de la requête et la clé ne sont jamais affichés.
+const originalFetch = global.fetch;
+global.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  if (!response.ok) {
+    const details = await response.clone().json().catch(() => null);
+    const message = details?.error?.message || details?.message || "Groq did not provide a JSON error message";
+    console.error("Détail de l'erreur Groq :", message);
+  }
+  return response;
+};
 
 async function main() {
   if (!process.env.API_KEY) {
