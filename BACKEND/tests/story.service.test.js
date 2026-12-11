@@ -68,7 +68,7 @@ function context(overrides = {}) {
   const level = overrides.level || "Explorer";
   const levelKeys = { Starter: "starter", Explorer: "explorer", Adventurer: "adventurer" };
   const cefrValues = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
-  const definitions = WORLD_OBJECTIVE_TITLES[worldId];
+  const definitions = WORLD_OBJECTIVE_TITLES[worldId] || WORLD_OBJECTIVE_TITLES["prairie-soleil"];
   const objectives = overrides.objectives || ["v1", "g1", "r1"].map((suffix) => ({
     id: worldId + "-" + levelKeys[level] + "-" + suffix,
     title: definitions[suffix],
@@ -95,6 +95,7 @@ function validAIStory() {
   return {
     title: "The Rabbit and the Yellow Bird",
     emoji: "🐇🌳",
+    objectiveIds: ["prairie-soleil-explorer-r1"], // Simule une liste incomplète renvoyée par le modèle; le serveur dérive la liste réelle des questions.
     english: "A little rabbit lives in a green forest. Every morning, it looks for fresh carrots near a tall tree. A yellow bird visits the rabbit and sings a cheerful song. They walk to a small river, drink cool water, and enjoy the warm sunshine together.",
     words: [
       { en: "rabbit", translation: "lapin" },
