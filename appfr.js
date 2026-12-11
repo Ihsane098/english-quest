@@ -1244,14 +1244,6 @@ function initMiniMemoryGame() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Afficher les champs correspondant au rôle enfant sélectionné par défaut.
-    const childAuthFields = document.getElementById('child-auth-fields');
-    const parentAuthFields = document.getElementById('parent-auth-fields');
-    const startAdventureButton = document.getElementById('start-adventure-btn');
-    if (childAuthFields) childAuthFields.classList.remove('hidden');
-    if (parentAuthFields) parentAuthFields.classList.add('hidden');
-    if (startAdventureButton) startAdventureButton.classList.remove('hidden');
-
     if (typeof loadAuthSession === 'function') {
         loadAuthSession();
     }
@@ -1259,6 +1251,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (typeof authState !== 'undefined' && authState.isAuthenticated && authState.username) {
         appState.username = authState.username;
+    }
+
+    // Restaurer l'espace correspondant à la session chargée.
+    const initialRole = (typeof authState !== 'undefined' && authState.role === 'parent')
+        ? 'parent'
+        : 'child';
+    appState.role = initialRole;
+
+    const childAuthFields = document.getElementById('child-auth-fields');
+    const parentAuthFields = document.getElementById('parent-auth-fields');
+    const startAdventureButton = document.getElementById('start-adventure-btn');
+    const parentControls = document.getElementById('parent-auth-controls');
+    const parentChildFields = document.getElementById('parent-child-create-fields');
+
+    if (childAuthFields) childAuthFields.classList.toggle('hidden', initialRole !== 'child');
+    if (parentAuthFields) parentAuthFields.classList.toggle('hidden', initialRole !== 'parent');
+    if (startAdventureButton) startAdventureButton.classList.toggle('hidden', initialRole !== 'child');
+
+    if (initialRole === 'parent' && authState.isAuthenticated) {
+        if (parentControls) parentControls.classList.add('hidden');
+        if (parentChildFields) parentChildFields.classList.remove('hidden');
     }
 
     updateDailyStreakOnInteraction(false);
