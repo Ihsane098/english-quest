@@ -10,7 +10,7 @@ function getCurioFunApiBaseUrl() {
             ? window.CURIOFUN_API_BASE_URL
             : APP_CONFIG.backendBaseUrl;
 
-    return String(configuredUrl || '').replace(/\\/$/, '');
+    return String(configuredUrl || '').replace(/\/$/, '');
 }
 
 async function curioFunApiRequest(endpoint, options = {}) {
