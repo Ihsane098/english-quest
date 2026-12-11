@@ -79,7 +79,7 @@ SET
   title = CASE SUBSTRING_INDEX(id, '-', -1)
     WHEN 'v1' THEN 'Lexique : réviser les mots essentiels'
     WHEN 'v2' THEN 'Lexique en contexte : réviser le vocabulaire des mondes'
-    WHEN 'g1' THEN 'Structures : réviser les formes grammaticales'
+    WHEN 'g1' THEN 'Structures : réviser les règles de grammaire'
     WHEN 'g2' THEN 'Phrases : construire et enrichir des phrases'
     WHEN 'r1' THEN 'Lire : retrouver les informations dans un texte de révision'
     WHEN 's1' THEN 'Parler : réutiliser le vocabulaire appris'
