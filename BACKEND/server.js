@@ -40,16 +40,20 @@ app.use("/api/level-test", levelTestRoutes);
 // Catalogue et consultation de la progression
 app.use("/api/learning", learningRoutes);
 
+// Les routes Lumi les plus specifiques doivent preceder /api/lumi.
+// Le routeur general /api/lumi applique l'authentification enfant
+// a toutes ses sous-routes.
+
 // Conversation guidee avec Lumi via le modele Groq.
-// IMPORTANT : cette route doit preceder /api/lumi, car lumiRoutes
-// applique authenticate + authorizeRoles('child') a toutes ses sous-routes.
+// En demo locale, LUMI_CHAT_DEMO_MODE=true permet de tester sans JWT.
 app.use("/api/lumi/chat", lumiChatRoutes);
+
+// Histoires adaptatives et explications fondees sur les erreurs MySQL.
+// Cette route garde sa propre authentification enfant.
+app.use("/api/lumi/adaptive", adaptiveLumiRoutes);
 
 // Histoires et pratique orale guidee (authentification enfant obligatoire).
 app.use("/api/lumi", lumiRoutes);
-
-// Histoires adaptatives et explications fondees sur les erreurs MySQL.
-app.use("/api/lumi/adaptive", adaptiveLumiRoutes);
 
 app.post("/api/chat", (req, res) => {
     res.status(410).json({
