@@ -56,7 +56,7 @@ const WORLD_OBJECTIVE_TITLES = {
   "chateau-nuages": {
     theme: "Vocabulary and revision",
     v1: "Lexique : réviser les mots essentiels",
-    g1: "Structures : réviser les formes grammaticales",
+    g1: "Structures : réviser les règles de grammaire",
     r1: "Lire : retrouver les informations dans un texte de révision"
   }
 };
@@ -141,9 +141,9 @@ test("generates a validated AI story and preserves supplied objective IDs", asyn
 test("normalizes localized option labels returned as objects", async () => {
   const response = validAIStory();
   response.questions[0].options = [
-    { id: "A", label: { en: "To a garden", fr: "Dans un jardin" } },
-    { id: "B", label: { en: "To a station", fr: "À une gare" } },
-    { id: "C", label: { en: "To a cinema", fr: "Au cinéma" } }
+    { id: "A", label: { en: "Rabbit", fr: "Lapin" } },
+    { id: "B", label: { en: "Bird", fr: "Oiseau" } },
+    { id: "C", label: { en: "River", fr: "Rivière" } }
   ];
   const f = fixture(() => response);
   const result = await f.service.generateStory(context());
@@ -187,8 +187,9 @@ test("falls back if Groq returns an invented objective ID", async () => {
   const result = await f.service.generateStory(context());
 
   assert.equal(result.source, "fallback");
-  assert.ok(result.objectiveIds.every((id) =>
-    ["animal-vocabulary", "present-simple"].includes(id)
+  assert.deepEqual(Array.from(result.objectiveIds), ["prairie-soleil-explorer-r1"]);
+  assert.ok(result.questions.every((question) =>
+    question.objectiveId === "prairie-soleil-explorer-r1"
   ));
 });
 
