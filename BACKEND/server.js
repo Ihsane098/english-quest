@@ -40,16 +40,22 @@ app.use("/api/level-test", levelTestRoutes);
 // Catalogue et consultation de la progression
 app.use("/api/learning", learningRoutes);
 
-// Histoires et pratique orale guidee (pas de chat libre).
+// Conversation guidee avec Lumi via le modele Groq.
+// IMPORTANT : cette route doit preceder /api/lumi, car lumiRoutes
+// applique authenticate + authorizeRoles('child') a toutes ses sous-routes.
+app.use("/api/lumi/chat", lumiChatRoutes);
+
+// Histoires et pratique orale guidee (authentification enfant obligatoire).
 app.use("/api/lumi", lumiRoutes);
 
 // Histoires adaptatives et explications fondees sur les erreurs MySQL.
 app.use("/api/lumi/adaptive", adaptiveLumiRoutes);
 
-// Conversation guidee avec Lumi via le modele Groq.
-app.use("/api/lumi/chat", lumiChatRoutes);
-
-app.post("/api/chat", (req,res) => res.status(410).json({message:"Utiliser /api/lumi/practice"}));
+app.post("/api/chat", (req, res) => {
+    res.status(410).json({
+        message: "Utiliser /api/lumi/practice"
+    });
+});
 
 // Demarrage du serveur
 app.listen(PORT, () => {
