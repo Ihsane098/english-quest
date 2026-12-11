@@ -5,7 +5,7 @@
 const WORLD_THEMES = {
   "prairie-soleil": {
     theme: "Animals and nature",
-    keywords: ["animal", "animals", "nature", "forest", "forêt", "habitat", "faune", "flore"]
+    keywords: ["animal", "animals", "animaux", "nature", "forest", "forêt", "habitat", "faune", "flore"]
   },
   "cascade-cristal": {
     theme: "Colors and weather",
