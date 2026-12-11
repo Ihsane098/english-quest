@@ -350,7 +350,7 @@ async function generateStory(input) {
     return validateStoryOutput(generated, context);
   } catch (error) {
     // Aucun texte reçu de l'enfant ni secret n'est ajouté au journal.
-    console.warn("Lumi adaptive story: AI unavailable or invalid; using fallback.");
+    console.warn("Lumi adaptive story fallback:", error?.code || error?.status || error?.name || "Error", error?.message || "No error details");
     return buildFallbackStory(context);
   }
 }
