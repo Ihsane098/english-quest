@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test ./tests/story.service.test.js ./tests/explanation.service.test.js ./tests/adaptive-lumi.controller.test.js ./tests/lumi-chat.service.test.js ./tests/lumi.service.test.js ./tests/level-test.controller.test.js",
     "start": "node server.js",
     "dev": "nodemon server.js"
   },
