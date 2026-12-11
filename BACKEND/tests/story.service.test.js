@@ -96,6 +96,20 @@ test("generates a validated AI story and preserves supplied objective IDs", asyn
   assert.equal(f.calls(), 1);
 });
 
+test("normalizes localized option labels returned as objects", async () => {
+  const response = validAIStory();
+  response.questions[0].options = [
+    { id: "A", label: { en: "To a garden", fr: "Dans un jardin" } },
+    { id: "B", label: { en: "To a station", fr: "À une gare" } },
+    { id: "C", label: { en: "To a cinema", fr: "Au cinéma" } }
+  ];
+  const f = fixture(() => response);
+  const result = await f.service.generateStory(context());
+
+  assert.equal(result.source, "ai");
+  assert.equal(result.questions[0].options[0].label, "To a garden");
+});
+
 test("fallback stories exist for all four worlds and all three levels", async () => {
   const f = fixture(() => { throw new Error("Groq unavailable"); });
   const worlds = ["prairie-soleil", "cascade-cristal", "sommets-etoiles", "chateau-nuages"];
