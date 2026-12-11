@@ -39,6 +39,9 @@ function plainText(value, maxLength, field, minLength = 1) {
   ) {
     throw serviceError("INVALID_INPUT", field + " is invalid");
   }
+  if (/(https?:\/\/|www\.|[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}|(?:\\+?\\d[\\d ().-]{6,}\\d)|\\b(password|mot de passe|home address|my phone number)\\b)/i.test(cleaned)) {
+    throw serviceError("PERSONAL_DATA_NOT_ALLOWED", field + " must not contain personal information");
+  }
   return cleaned;
 }
 
@@ -247,6 +250,13 @@ function validateStoryOutput(result, context) {
   if (new Set(questions.map((question) => question.id)).size !== 3) {
     throw serviceError("INVALID_AI_OUTPUT", "Question IDs must be unique");
   }
+  const evaluatedObjectiveIds = new Set(questions.map((question) => question.objectiveId));
+  if (
+    evaluatedObjectiveIds.size !== resultObjectiveIds.size ||
+    [...resultObjectiveIds].some((id) => !evaluatedObjectiveIds.has(id))
+  ) {
+    throw serviceError("INVALID_AI_OUTPUT", "objectiveIds must match the objectives actually assessed by the questions");
+  }
 
   return {
     title,
@@ -295,7 +305,7 @@ function buildFallbackStory(context) {
     emoji: story.emoji,
     english: story.english,
     words,
-    objectiveIds: context.objectiveIds.slice(),
+    objectiveIds: [...new Set(questions.map((question) => question.objectiveId))],
     questions,
     source: "fallback"
   };
