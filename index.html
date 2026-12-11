@@ -128,7 +128,13 @@
             background: #bae6fd;
             transform: translateY(-1px);
         }
-    </style>
+    #view-story .story-scene{transition:background .25s ease,border-color .25s ease}
+body[data-world="prairie-soleil"] #view-story .story-scene{background:linear-gradient(145deg,#e7f8dc,#f4fbe9);border-color:#86b96b}
+body[data-world="cascade-cristal"] #view-story .story-scene{background:linear-gradient(145deg,#dff4ff,#e7eaff);border-color:#65b8e8}
+body[data-world="sommets-etoiles"] #view-story .story-scene{background:linear-gradient(145deg,#eee8ff,#e4eaff);border-color:#a99ae8}
+body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gradient(145deg,#fff4c9,#ffeadc);border-color:#e9bd55}
+.story-word{border-bottom:2px dotted #0284c7;color:#075985;font-weight:800;cursor:pointer}
+</style>
 </head>
 <body data-world="prairie-soleil" class="sky-theme relative flex flex-col justify-between p-3 sm:p-5">
 
@@ -345,7 +351,18 @@
             </div>
         </section>
 
-        <section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
+        <section id="view-world-hub" class="hidden w-full max-w-5xl mx-auto">
+<div class="surface-card p-6 sm:p-8">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p id="hub-world-kicker" class="text-sm font-extrabold uppercase tracking-wide text-sky-700">Ton aventure continue</p><h2 id="hub-world-title" class="font-game text-3xl sm:text-4xl text-slate-900">Bienvenue dans ton monde !</h2><p id="hub-world-description" class="text-slate-600 mt-1">Choisis ton activité.</p></div><button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Carte des mondes</button></div>
+<div id="hub-world-progress" class="mb-5"></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-4xl">📚</span><strong class="font-game text-2xl mt-2">Learn</strong><span class="text-sm">Cours personnalisé</span></button>
+<button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-4xl">✏️</span><strong class="font-game text-2xl mt-2">Practice</strong><span class="text-sm">Exercices adaptés</span></button>
+<button type="button" onclick="openWorldActivity('story')" class="tile-choice tile-peach"><span class="text-4xl">📖</span><strong class="font-game text-2xl mt-2">Short Stories</strong><span class="text-sm">Histoires et compréhension</span></button>
+<button type="button" onclick="openWorldActivity('speaking')" class="tile-choice tile-berry"><span class="text-4xl">🎤</span><strong class="font-game text-2xl mt-2">Speaking</strong><span class="text-sm">Parler avec Lumi</span></button>
+<button type="button" onclick="openWorldActivity('games')" class="tile-choice tile-sun sm:col-span-2"><span class="text-4xl">🎮</span><strong class="font-game text-2xl mt-2">Mini-games</strong><span class="text-sm">Défis du monde</span></button>
+</div><div id="hub-lumi-card" class="mt-5"></div></div></section>
+<section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Cours de Lumi</span>
@@ -365,8 +382,8 @@
                     </div>
                 </div>
 
-                <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-6 mb-5">
-                    <div id="story-visual-emoji" class="text-7xl mb-3">🐉⭐</div>
+                <div class="story-scene bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-6 mb-5">
+                    <div id="story-visual-emoji" class="text-7xl mb-3">🐉⭐</div><h2 id="story-title" class="font-game text-2xl text-slate-900 mb-3">Une histoire magique</h2>
                     <p id="story-english-raw" class="text-lg leading-relaxed text-slate-900 whitespace-pre-line">Lumi is a happy dragon!</p>
                     <p id="story-interactive-line" class="hidden">
                         <span class="vocab-word" onclick="showBanner('🇫🇷 Lumi', '💡')">Lumi</span>
@@ -375,7 +392,7 @@
                     </p>
                 </div>
 
-                <div id="story-comprehension-box"></div>
+                <div id="story-vocabulary" class="flex flex-wrap justify-center gap-2 mb-4"></div><div id="story-comprehension-box"></div>
             </div>
         </section>
 
