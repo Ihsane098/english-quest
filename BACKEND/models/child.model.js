@@ -53,11 +53,43 @@ async function findChildById(childId) {
 
     return rows[0] || null;
 }
+
+// Reinitialisation du PIN enfant
+async function resetChildPin({
+    childId,
+    parentId,
+    pinHash
+}) {
+    pinHash = bcryptHash(pinHash, "pinHash");
+
+    return transaction(async conn => {
+
+        // Verification de la propriete du profil
+        await requireOwner(
+            conn,
+            childId,
+            parentId,
+            true
+        );
+
+        // Enregistrement du nouveau PIN hache
+        await conn.execute(
+            `UPDATE children
+             SET pin_hash = ?
+             WHERE id = ? AND parent_id = ?`,
+            [pinHash, childId, parentId]
+        );
+
+        return true;
+    });
+}
+
 module.exports = {
     createChild,
     findChildByNickname,
     findChildByIdAndParent,
     listChildrenByParent,
     updateChild,
-    findChildById
+    findChildById,
+    resetChildPin
 };
