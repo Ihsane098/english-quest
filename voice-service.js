@@ -16,4 +16,6 @@ function speakEnglish(text, onEndCallback = null) {
     }
 }
 
-function saveVoiceExchangeToDB() {\n    // Les transcriptions vocales ne sont pas stockées dans le navigateur.\n}\n
+function saveVoiceExchangeToDB() {
+    // Les transcriptions vocales ne sont pas stockées dans le navigateur.
+}
