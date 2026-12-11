@@ -10,6 +10,7 @@ const childrenRoutes = require("./routes/children.routes");
 const levelTestRoutes = require("./routes/level-test.routes");
 const learningRoutes = require("./routes/learning.routes");
 const lumiRoutes = require("./routes/lumi.routes");
+const adaptiveLumiRoutes = require("./routes/adaptive-lumi.routes");
 
 // Initialisation du serveur
 const app = express();
@@ -40,6 +41,10 @@ app.use("/api/learning", learningRoutes);
 
 // Histoires et pratique orale guidee (pas de chat libre).
 app.use("/api/lumi", lumiRoutes);
+
+// Histoires adaptatives et explications fondees sur les erreurs MySQL.
+app.use("/api/lumi/adaptive", adaptiveLumiRoutes);
+
 app.post("/api/chat", (req,res) => res.status(410).json({message:"Utiliser /api/lumi/practice"}));
 
 // Demarrage du serveur
