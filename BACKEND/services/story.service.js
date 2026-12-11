@@ -39,7 +39,7 @@ function plainText(value, maxLength, field, minLength = 1) {
   ) {
     throw serviceError("INVALID_INPUT", field + " is invalid");
   }
-  if (/(https?:\/\/|www\.|[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}|(?:\\+?\\d[\\d ().-]{6,}\\d)|\\b(password|mot de passe|home address|my phone number)\\b)/i.test(cleaned)) {
+  if (/(https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\d ().-]{6,}\d)|\b(password|mot de passe|home address|my phone number)\b)/i.test(cleaned)) {
     throw serviceError("PERSONAL_DATA_NOT_ALLOWED", field + " must not contain personal information");
   }
   return cleaned;
