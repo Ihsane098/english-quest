@@ -3,7 +3,7 @@
 // Banque de secours limitée aux notions vérifiées. Ajouter une notion ici
 // seulement après validation pédagogique de son contenu.
 module.exports = {
-  "present-simple": {
+  "prairie-soleil-explorer-g1": {
     fr: {
       title: "Le présent simple avec he et she",
       encouragement: "Tu progresses bien ! Regardons cette règle ensemble.",
@@ -50,7 +50,7 @@ module.exports = {
       correctOptionId: "B"
     }
   },
-  "animal-vocabulary": {
+  "prairie-soleil-explorer-v1": {
     fr: {
       title: "Choisir le bon mot pour parler des animaux",
       encouragement: "Bonne tentative ! Apprenons à reconnaître les mots des animaux.",
@@ -97,7 +97,7 @@ module.exports = {
       correctOptionId: "A"
     }
   },
-  "reading-comprehension": {
+  "prairie-soleil-explorer-r1": {
     fr: {
       title: "Comprendre les informations d'un texte",
       encouragement: "Tu peux y arriver ! Reprenons le texte calmement.",
