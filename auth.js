@@ -139,6 +139,66 @@ async function loginParentUser(emailInput, passwordInput) {
     return authState;
 }
 
+async function registerParentUser(nameInput, emailInput, passwordInput) {
+    const name = String(nameInput || '').trim();
+    const email = String(emailInput || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+
+    if (!name || !email || password.length < 8) {
+        throw new Error('Entre le nom, une adresse e-mail valide et un mot de passe de 8 caractères minimum.');
+    }
+
+    const response = await fetch(
+        `${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.parentRegister}`,
+        {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password }),
+            signal: AbortSignal.timeout(15000)
+        }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.accessToken || !data.parent) {
+        throw new Error(data.message || 'Création du compte parent impossible.');
+    }
+
+    authState.isAuthenticated = true;
+    authState.userId = data.parent.id;
+    authState.role = 'parent';
+    authState.username = data.parent.name;
+    authState.token = data.accessToken;
+    saveAuthSession();
+    return authState;
+}
+
+async function createChildProfileForParent(payload) {
+    if (authState.role !== 'parent' || !authState.token) {
+        throw new Error('Connecte-toi d’abord avec le compte parent.');
+    }
+
+    const response = await fetch(
+        `${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.children}`,
+        {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${authState.token}`
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(15000)
+        }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.child) {
+        throw new Error(data.message || 'Création du profil enfant impossible.');
+    }
+
+    return data.child;
+}
+
 function logoutUser() {
     authState.isAuthenticated = false;
     authState.userId = null;
