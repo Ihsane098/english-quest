@@ -244,11 +244,22 @@ async function startAdventureFlow() {
         appState.username = nameVal;
     }
 
+    if (appState.role !== 'child') {
+        showBanner('Pour commencer une aventure, sélectionne le profil Explorer.', '🔒');
+        return;
+    }
+
+    if (!nameVal || !passVal) {
+        showBanner('Entre ton pseudonyme et ton code PIN.', '⚠️');
+        return;
+    }
+
     try {
-        if (typeof loginUser === 'function') {
-            await loginUser(appState.username, passVal);
-        }
-    } catch (err) {}
+        await loginUser(nameVal, passVal);
+    } catch (error) {
+        showBanner(error.message || 'Connexion impossible. Vérifie ton pseudonyme et ton PIN.', '⚠️');
+        return;
+    }
 
     updateTopBar();
     syncProgress();
@@ -347,50 +358,88 @@ function renderInteractiveAdventureMap() {
 }
 
 // Test de niveau IA avant l'entrée dans les mondes
-const PLACEMENT_TEST_QUESTIONS = [
-    {
-        id: 'q1',
-        topic: 'animaux',
-        prompt: 'Comment dit-on « chat » en anglais ?',
-        choices: ['Cat', 'Dog', 'Bird'],
-        correct: 'Cat'
-    },
-    {
-        id: 'q2',
-        topic: 'couleurs',
-        prompt: 'Quelle couleur correspond à « Green » ?',
-        choices: ['Vert', 'Rouge', 'Jaune'],
-        correct: 'Vert'
-    },
-    {
-        id: 'q3',
-        topic: 'phrases et actions',
-        prompt: 'Que signifie « She jumps over the river » ?',
-        choices: ['Elle saute au-dessus de la rivière', 'Elle dort dans la forêt', 'Elle mange une pomme'],
-        correct: 'Elle saute au-dessus de la rivière'
-    }
-];
+// Les questions et les corrections viennent du backend.
+// Le navigateur n'a jamais accès aux bonnes réponses pendant le test.
+let PLACEMENT_TEST_QUESTIONS = [];
+let placementQuestionsLoadedForUser = null;
+let placementQuestionsLoadError = '';
+
+function escapeCurioFunHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
 
 function renderPlacementTest() {
     const container = document.getElementById('placement-test-box');
     if (!container) return;
 
+    if (!authState || !authState.token) {
+        container.innerHTML = `
+            <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-left">
+                <p class="font-bold text-amber-900">🔐 Connecte-toi avec un profil enfant avant de passer le test.</p>
+                <p class="text-sm text-amber-800 mt-1">Les questions et l'évaluation sont chargées depuis le backend sécurisé.</p>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = '<p class="font-bold text-sky-900">Chargement des questions du test...</p>';
+
+    const currentUserId = String(authState.userId || '');
+    if (placementQuestionsLoadedForUser === currentUserId && PLACEMENT_TEST_QUESTIONS.length) {
+        renderPlacementQuestions(container);
+        return;
+    }
+
+    getPlacementTestQuestions()
+        .then(data => {
+            if (!Array.isArray(data.questions) || data.questions.length !== 11) {
+                throw new Error('Le backend doit fournir les 11 questions du test.');
+            }
+
+            PLACEMENT_TEST_QUESTIONS = data.questions.map(question => ({
+                id: question.id,
+                topic: question.category,
+                prompt: question.question,
+                choices: question.options
+            }));
+
+            placementQuestionsLoadedForUser = currentUserId;
+            placementQuestionsLoadError = '';
+            renderPlacementQuestions(container);
+        })
+        .catch(error => {
+            placementQuestionsLoadError = error.message;
+            container.innerHTML = `
+                <div class="rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 text-left">
+                    <p class="font-bold text-rose-900">Impossible de charger le test de niveau.</p>
+                    <p class="text-sm text-rose-800 mt-1">${escapeCurioFunHtml(error.message)}</p>
+                    <p class="text-xs text-rose-700 mt-2">Vérifie le serveur backend et ta session enfant.</p>
+                </div>`;
+        });
+}
+
+function renderPlacementQuestions(container) {
     container.innerHTML = `
         <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left space-y-4">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement IA</h3>
+                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement</h3>
                 <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950">
-                    Niveau détecté : ${appState.level}
+                    ${PLACEMENT_TEST_QUESTIONS.length} questions
                 </span>
             </div>
             ${PLACEMENT_TEST_QUESTIONS.map((item, index) => `
                 <div class="p-3 rounded-2xl bg-emerald-900/60">
-                    <p class="font-bold text-white mb-2">${index + 1}. ${item.prompt}</p>
+                    <p class="font-bold text-white mb-2">${index + 1}. ${escapeCurioFunHtml(item.prompt)}</p>
                     <div class="flex flex-wrap gap-2">
                         ${item.choices.map(choice => `
                             <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
-                                <input type="radio" name="placement_${item.id}" value="${choice}" ${index === 0 && choice === 'Cat' ? 'checked' : ''}>
-                                <span>${choice}</span>
+                                <input type="radio" name="placement_${escapeCurioFunHtml(item.id)}" value="${escapeCurioFunHtml(choice)}">
+                                <span>${escapeCurioFunHtml(choice)}</span>
                             </label>
                         `).join('')}
                     </div>
@@ -399,28 +448,29 @@ function renderPlacementTest() {
             <button type="button" onclick="submitPlacementTest()" class="w-full btn-3d btn-gold py-3 text-lg">
                 ✨ Analyser mon Niveau avec l'IA
             </button>
-            <div id="placement-feedback" class="text-sm font-bold text-amber-200"></div>
+            <div id="placement-feedback" class="text-sm font-bold text-amber-200" aria-live="polite"></div>
         </div>
     `;
 }
 
-// Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
-function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) {
+// Les niveaux internes CurioFun déterminent le monde de départ.
+function applyPlacementLevelToAdventure(score, weakTopics, aiLevelLabel) {
+    const level = String(aiLevelLabel || '').toLowerCase();
     let startWorldId = 1;
-    let normalizedLevel = 'Débutant (Monde 1 • Forêt Verte)';
+    let normalizedLevel = 'Starter (A1)';
     let unlocked = [1];
 
-    if (correctCount >= 3 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('avanc'))) {
+    if (level.includes('adventurer') || level.includes('a2') || level.includes('avanc')) {
         startWorldId = 3;
-        normalizedLevel = 'Avancé (Départ Monde 3 • Sommets Étoilés)';
+        normalizedLevel = 'Adventurer (A2)';
         unlocked = [1, 2, 3];
-    } else if (correctCount === 2 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('interm'))) {
+    } else if (level.includes('explorer') || level.includes('a1+') || level.includes('interm')) {
         startWorldId = 2;
-        normalizedLevel = 'Intermédiaire (Départ Monde 2 • Cascade Bleue)';
+        normalizedLevel = 'Explorer (A1+)';
         unlocked = [1, 2];
-    } else {
+    } else if (level.includes('starter') || level.includes('a1') || level.includes('début')) {
         startWorldId = 1;
-        normalizedLevel = 'Débutant (Départ Monde 1 • Forêt Verte)';
+        normalizedLevel = 'Starter (A1)';
         unlocked = [1];
     }
 
@@ -428,63 +478,82 @@ function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) 
     appState.recommendedStartWorldId = startWorldId;
     appState.activeWorldId = startWorldId;
     appState.unlockedWorldIds = Array.from(new Set([...appState.unlockedWorldIds, ...unlocked]));
-    appState.weakTopics = weakTopics.length ? weakTopics : ['vocabulaire général'];
+    appState.weakTopics = Array.isArray(weakTopics) && weakTopics.length
+        ? weakTopics.slice(0, 8)
+        : ['vocabulaire général'];
 }
 
 async function submitPlacementTest() {
     updateDailyStreakOnInteraction(false);
 
-    const answers = PLACEMENT_TEST_QUESTIONS.map(q => {
-        const selected = document.querySelector(`input[name="placement_${q.id}"]:checked`);
-        const userAnswer = selected ? selected.value : '';
+    const feedbackEl = document.getElementById('placement-feedback');
+    if (!authState || !authState.token) {
+        if (feedbackEl) feedbackEl.textContent = 'Connecte-toi avec ton profil enfant pour envoyer tes réponses.';
+        return;
+    }
+
+    if (!PLACEMENT_TEST_QUESTIONS.length) {
+        if (feedbackEl) feedbackEl.textContent = placementQuestionsLoadError || 'Les questions ne sont pas encore chargées.';
+        return;
+    }
+
+    const answers = PLACEMENT_TEST_QUESTIONS.map(question => {
+        const selected = document.querySelector(`input[name="placement_${question.id}"]:checked`);
         return {
-            topic: q.topic,
-            prompt: q.prompt,
-            userAnswer,
-            expectedAnswer: q.correct,
-            isCorrect: userAnswer === q.correct
+            questionId: question.id,
+            studentAnswer: selected ? selected.value : ''
         };
     });
 
-    const correctCount = answers.filter(a => a.isCorrect).length;
-    const detectedWeak = answers.filter(a => !a.isCorrect).map(a => a.topic);
-
-    const fallbackAnalysis = {
-        level: correctCount >= 3 ? 'Avancé' : (correctCount === 2 ? 'Intermédiaire' : 'Débutant'),
-        weakTopics: detectedWeak.length ? detectedWeak : ['vocabulaire anglais'],
-        advice: detectedWeak.length
-            ? `Points faibles repérés : ${detectedWeak.join(', ')}. Le parcours va renforcer ces thèmes.`
-            : 'Très bon niveau ! Tu peux démarrer plus loin sur la carte.'
-    };
-
-    const prompt = `Analyse les réponses de ${appState.username} au test d'anglais : ${JSON.stringify(answers)}.
-Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé","weakTopics":["..."],"advice":"..."}`;
-
-    const analysis = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackAnalysis)
-        : fallbackAnalysis;
-
-    applyPlacementLevelToAdventure(
-        correctCount,
-        Array.isArray(analysis.weakTopics) ? analysis.weakTopics : fallbackAnalysis.weakTopics,
-        analysis.level || fallbackAnalysis.level
-    );
-
-    appState.stars += correctCount;
-    appState.coins += correctCount * 10;
-
-    updateTopBar();
-    syncProgress();
-    renderWorldCards();
-    renderInteractiveAdventureMap();
-
-    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
-    const feedbackEl = document.getElementById('placement-feedback');
-    if (feedbackEl) {
-        feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
+    if (answers.some(answer => !answer.studentAnswer)) {
+        if (feedbackEl) feedbackEl.textContent = 'Réponds à toutes les questions avant de soumettre le test.';
+        return;
     }
 
-    showBanner(`Niveau validé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+    const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Analyse de ton niveau...';
+    }
+
+    try {
+        const result = await evaluatePlacementTest(answers);
+
+        applyPlacementLevelToAdventure(
+            result.score,
+            result.weaknesses,
+            result.level || result.cefr
+        );
+
+        appState.stars += Number(result.score) || 0;
+        appState.coins += (Number(result.score) || 0) * 10;
+
+        updateTopBar();
+        syncProgress();
+        renderWorldCards();
+        renderInteractiveAdventureMap();
+
+        const startWorld = mapWorldsConfig.find(world => world.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
+        const strengths = Array.isArray(result.strengths) ? result.strengths.join(', ') : '';
+        const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses.join(', ') : '';
+
+        if (feedbackEl) {
+            feedbackEl.textContent =
+                `Résultat : ${result.score}/${result.maxScore} • ${result.level} (${result.cefr}). ${result.feedback} ` +
+                (strengths ? `Points forts : ${strengths}. ` : '') +
+                (weaknesses ? `À améliorer : ${weaknesses}.` : '');
+        }
+
+        showBanner(`Niveau déterminé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+    } catch (error) {
+        if (feedbackEl) feedbackEl.textContent = error.message || 'Le test ne peut pas être évalué pour le moment.';
+        showBanner('Évaluation indisponible. Réessaie.', '⚠️');
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = '✨ Analyser mon Niveau avec l’IA';
+        }
+    }
 }
 
 function enterAdventureAfterPlacement() {
@@ -770,79 +839,157 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
+function getCurioFunLevelCode() {
+    const value = String(appState.level || '').toLowerCase();
+    if (value.includes('adventurer') || value.includes('avancé') || value.includes('a2')) return 'A2';
+    if (value.includes('explorer') || value.includes('intermédiaire') || value.includes('a1+')) return 'A1+';
+    return 'A1';
+}
+
+// Histoire générée par le backend Groq, avec un exemple clairement signalé en cas d'indisponibilité.
 async function generateNewAIStory() {
     updateDailyStreakOnInteraction(false);
 
-    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
-        ? appState.weakTopics.join(', ')
-        : 'animaux et nature';
-
     const fallbackStory = {
+        title: 'The Little Fox',
         emoji: '🦊🌲',
-        english: 'A little fox jumps in the green forest!',
+        english: 'A little fox lives in a green forest. It sees a blue bird. The bird sings in a tall tree.',
         words: [
-            { en: 'A little fox', fr: 'Un petit renard' },
-            { en: 'jumps', fr: 'saute' },
-            { en: 'in the green forest!', fr: 'dans la forêt verte !' }
+            { en: 'fox', translation: 'renard' },
+            { en: 'forest', translation: 'forêt' },
+            { en: 'bird', translation: 'oiseau' }
         ],
-        comprehensionQuestion: {
-            question: 'Que fait le petit renard dans l’histoire ?',
-            options: [
-                { label: 'Il saute dans la forêt verte', isCorrect: true },
-                { label: 'Il conduit une voiture', isCorrect: false }
-            ],
-            topic: 'compréhension & forêt'
-        }
+        comprehensionQuestions: [
+            {
+                question: 'Where does the little fox live?',
+                options: [
+                    { label: 'In a green forest', isCorrect: true },
+                    { label: 'In the ocean', isCorrect: false },
+                    { label: 'In a school', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the fox lives in a green forest.'
+            },
+            {
+                question: 'What does the fox see?',
+                options: [
+                    { label: 'A blue bird', isCorrect: true },
+                    { label: 'A big bus', isCorrect: false },
+                    { label: 'A red fish', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the fox sees a blue bird.'
+            },
+            {
+                question: 'Where does the bird sing?',
+                options: [
+                    { label: 'In a tall tree', isCorrect: true },
+                    { label: 'In a house', isCorrect: false },
+                    { label: 'Under the water', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the bird sings in a tall tree.'
+            }
+        ]
     };
 
-    const prompt = `Génère une courte histoire en anglais (1 à 2 phrases simples) pour ${appState.username} (${appState.level}) en renforçant : ${weakFocus}.
-Réponds uniquement en JSON valide :
-{"emoji":"🦊🌲","english":"...","words":[{"en":"...","fr":"..."}],"comprehensionQuestion":{"question":"...","options":[{"label":"...","isCorrect":true},{"label":"...","isCorrect":false}],"topic":"..."}}`;
+    let story = fallbackStory;
+    let generatedByAI = false;
 
-    const story = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackStory)
-        : fallbackStory;
+    try {
+        const activeWorld = mapWorldsConfig.find(world => world.id === appState.activeWorldId) || mapWorldsConfig[0];
+        story = await generateLumiStory({
+            level: getCurioFunLevelCode(),
+            topic: activeWorld.topic || 'English vocabulary',
+            weakTopics: Array.isArray(appState.weakTopics) ? appState.weakTopics.slice(0, 5) : [],
+            helperLanguage: (typeof authState !== 'undefined' && authState.helperLanguage) || 'fr'
+        });
+        generatedByAI = true;
+    } catch (error) {
+        showBanner('Mode exemple : le service IA des histoires est indisponible.', '⚠️');
+        console.warn('Short Story IA indisponible :', error.message);
+    }
 
     const emojiEl = document.getElementById('story-visual-emoji');
     const rawEl = document.getElementById('story-english-raw');
     const lineEl = document.getElementById('story-interactive-line');
-
-    if (emojiEl) emojiEl.textContent = story.emoji || fallbackStory.emoji;
-    if (rawEl) rawEl.textContent = story.english || fallbackStory.english;
-
-    const wordsList = Array.isArray(story.words) && story.words.length ? story.words : fallbackStory.words;
-    if (lineEl) {
-        lineEl.innerHTML = wordsList.map(w =>
-            `<span class="vocab-word" onclick="showBanner('🇫🇷 ${String(w.fr).replace(/'/g, "\\'")}', '💡')">${w.en}</span>`
-        ).join(' ');
-    }
-
-    const cq = story.comprehensionQuestion || fallbackStory.comprehensionQuestion;
-    appState.currentStoryQuestion = cq;
-
     const qBox = document.getElementById('story-comprehension-box');
-    if (qBox && cq) {
-        qBox.innerHTML = `
-            <div class="p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center">
-                <p class="font-game text-lg text-amber-300 mb-3">❓ ${cq.question}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    ${(cq.options || []).map((opt, idx) => `
-                        <button type="button"
-                            onclick="answerStoryComprehension(${Boolean(opt.isCorrect)}, '${String(cq.topic || 'compréhension').replace(/'/g, "\\'")}')"
-                            class="btn-3d ${idx === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base">
-                            ${opt.label}
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-        `;
+
+    if (emojiEl) emojiEl.textContent = story.emoji || '📖';
+    if (rawEl) rawEl.textContent = story.english || '';
+
+    if (lineEl) {
+        lineEl.replaceChildren();
+        const wordsList = Array.isArray(story.words) ? story.words : [];
+        wordsList.forEach((word, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'vocab-word';
+            button.textContent = word.en || '';
+            button.addEventListener('click', () => {
+                showBanner(`💡 ${word.translation || word.fr || ''}`, '📘');
+            });
+            lineEl.appendChild(button);
+            if (index < wordsList.length - 1) lineEl.appendChild(document.createTextNode(' '));
+        });
     }
 
-    speakPreview(story.english || fallbackStory.english);
+    const questions = Array.isArray(story.comprehensionQuestions) && story.comprehensionQuestions.length
+        ? story.comprehensionQuestions
+        : (story.comprehensionQuestion ? [story.comprehensionQuestion] : fallbackStory.comprehensionQuestions);
+
+    appState.currentStoryQuestions = questions;
+    appState.currentStoryQuestion = questions[0] || null;
+
+    if (qBox) {
+        qBox.replaceChildren();
+        questions.forEach((question, questionIndex) => {
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center mb-3';
+
+            const title = document.createElement('p');
+            title.className = 'font-game text-lg text-amber-300 mb-3';
+            title.textContent = `Question ${questionIndex + 1} : ${question.question || ''}`;
+            card.appendChild(title);
+
+            const optionsGrid = document.createElement('div');
+            optionsGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+
+            (question.options || []).forEach((option, optionIndex) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `btn-3d ${optionIndex % 2 === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base`;
+                button.textContent = option.label || '';
+                button.addEventListener('click', () => {
+                    if (button.disabled) return;
+                    optionsGrid.querySelectorAll('button').forEach(item => {
+                        item.disabled = true;
+                    });
+                    answerStoryComprehension(
+                        option.isCorrect === true,
+                        question.topic || 'reading comprehension',
+                        question.explanation || ''
+                    );
+                });
+                optionsGrid.appendChild(button);
+            });
+
+            card.appendChild(optionsGrid);
+            qBox.appendChild(card);
+        });
+    }
+
+    if (generatedByAI) {
+        speakPreview(story.english || '');
+        showBanner('Nouvelle histoire créée par Lumi !', '📖');
+    } else {
+        speakPreview(story.english || '');
+    }
 }
 
-function answerStoryComprehension(isCorrect, topic = 'compréhension') {
+function answerStoryComprehension(isCorrect, topic = 'compréhension', explanation = '') {
     updateDailyStreakOnInteraction(false);
+
     if (isCorrect) {
         appState.stars += 2;
         appState.coins += 15;
@@ -854,9 +1001,11 @@ function answerStoryComprehension(isCorrect, topic = 'compréhension') {
             appState.weakTopics.push(topic);
         }
         syncProgress();
-        showBanner('Relis bien l’histoire et réessaie ! 💡', '🔍');
+        showBanner(explanation || 'Relis bien l’histoire et réessaie ! 💡', '🔍');
     }
 }
+
+
 
 function prepareOralPromptForWorld(world) {
     const promptEl = document.getElementById('oral-prompt');
@@ -888,68 +1037,90 @@ function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
     }
 }
 
-function startOralVoiceExchange() {
+async function startOralVoiceExchange() {
     updateDailyStreakOnInteraction(false);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mascotEl = document.getElementById('lumi-mascot-large');
+
     if (mascotEl) {
         mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
     }
 
-    const buildReply = (spoken) => {
-        const lower = (spoken || '').toLowerCase();
-        if (lower.includes('green') || lower.includes('tree') || lower.includes('forest')) {
-            return 'Yes! The green forest is full of magic! What animal do you see?';
-        }
-        if (lower.includes('cat') || lower.includes('dog') || lower.includes('fox')) {
-            return `Awesome! I love that animal too, ${appState.username}! Can you say its color?`;
-        }
-        return `Great voice, ${appState.username}! Tell me one English word you like!`;
-    };
-
-    const saveHelper = (spokenText, replyText) => {
-        if (typeof saveVoiceExchangeToDB === 'function') {
-            saveVoiceExchangeToDB(spokenText, replyText, appState.username, appState.activeWorldId);
-        }
-    };
-
-    if (!SpeechRecognition) {
-        const fallbackSpoken = 'Green forest';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
+    if (!authState || !authState.token) {
+        showBanner('Connecte-toi avec un profil enfant pour parler avec Lumi.', '🔐');
         return;
     }
 
+    if (!SpeechRecognition) {
+        showBanner('La reconnaissance vocale n’est pas disponible dans ce navigateur. Utilise Chrome.', '⚠️');
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+        showBanner('🎙️ Lumi t’écoute. Parle en anglais !', '🎙️');
+    };
+
+    recognition.onresult = async event => {
+        const spoken = String(event.results?.[0]?.[0]?.transcript || '').trim();
+
+        if (!spoken) {
+            showBanner('Je n’ai pas entendu de phrase. Réessaie.', '🎙️');
+            return;
+        }
+
+        updateSpeechBubbleNearLumi(spoken, 'Lumi is thinking...');
+
+        try {
+            const result = await practiceWithLumi({
+                transcript: spoken,
+                level: getCurioFunLevelCode(),
+                topic: (mapWorldsConfig.find(world => world.id === appState.activeWorldId) || mapWorldsConfig[0]).topic,
+                currentPrompt: document.getElementById('oral-prompt')?.textContent || 'Let’s practise English.',
+                helperLanguage: authState.helperLanguage || 'fr'
+            });
+
+            const spokenReply = [result.reply, result.nextQuestion]
+                .filter(Boolean)
+                .join(' ');
+
+            updateSpeechBubbleNearLumi(spoken, spokenReply);
+            speakPreview(spokenReply);
+
+            if (result.correctedSentence && result.correctedSentence.trim()) {
+                showBanner(`Correction : ${result.correctedSentence}`, '💡');
+            }
+        } catch (error) {
+            const message = error.message || 'Le service de pratique orale est indisponible.';
+            updateSpeechBubbleNearLumi(spoken, 'I cannot reach Lumi right now. Please try again.');
+            showBanner(message, '⚠️');
+        }
+    };
+
+    recognition.onerror = event => {
+        const messages = {
+            'not-allowed': 'Autorise le microphone dans les paramètres du navigateur.',
+            'no-speech': 'Aucune parole détectée. Essaie encore.',
+            'audio-capture': 'Aucun microphone détecté.',
+            'network': 'La reconnaissance vocale rencontre un problème réseau.'
+        };
+        showBanner(messages[event.error] || `Erreur microphone : ${event.error}`, '⚠️');
+    };
+
     try {
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'en-US';
-        recognition.onresult = (event) => {
-            const spoken = event.results[0][0].transcript;
-            const reply = buildReply(spoken);
-            updateSpeechBubbleNearLumi(spoken, reply);
-            saveHelper(spoken, reply);
-            speakPreview(reply);
-        };
-        recognition.onerror = () => {
-            const fallbackSpoken = 'Green';
-            const reply = buildReply(fallbackSpoken);
-            updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-            saveHelper(fallbackSpoken, reply);
-            speakPreview(reply);
-        };
         recognition.start();
-        showBanner('🎙️ Parle avec Lumi (audio uniquement)...', '🎙️');
-    } catch (err) {
-        const fallbackSpoken = 'Green';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
+    } catch (error) {
+        showBanner('Le microphone est déjà en cours de démarrage. Réessaie.', '⚠️');
     }
 }
+
+
 
 async function generateAIMiniGame() {
     const grid = document.getElementById('mini-memory-grid');
