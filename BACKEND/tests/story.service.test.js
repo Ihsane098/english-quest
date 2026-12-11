@@ -34,50 +34,89 @@ function fixture(aiResponse) {
   return { service: moduleObject.exports, calls: () => calls };
 }
 
+const WORLD_OBJECTIVE_TITLES = {
+  "prairie-soleil": {
+    theme: "Animals and nature",
+    v1: "Lexique : les animaux de la forêt",
+    g1: "Structures : décrire les animaux au présent simple",
+    r1: "Lire : comprendre une histoire sur les animaux"
+  },
+  "cascade-cristal": {
+    theme: "Colors and weather",
+    v1: "Lexique : les couleurs",
+    g1: "Structures : décrire le temps avec It is",
+    r1: "Lire : comprendre un bulletin météo simple"
+  },
+  "sommets-etoiles": {
+    theme: "Expressions and emotions",
+    v1: "Lexique : les émotions et les sentiments",
+    g1: "Structures : utiliser I am et I feel",
+    r1: "Lire : identifier les émotions dans une histoire"
+  },
+  "chateau-nuages": {
+    theme: "Vocabulary and revision",
+    v1: "Lexique : réviser les mots essentiels",
+    g1: "Structures : réviser les formes grammaticales",
+    r1: "Lire : retrouver les informations dans un texte de révision"
+  }
+};
+
 function context(overrides = {}) {
+  const worldId = overrides.worldId || "prairie-soleil";
+  const level = overrides.level || "Explorer";
+  const levelKeys = { Starter: "starter", Explorer: "explorer", Adventurer: "adventurer" };
+  const cefrValues = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
+  const definitions = WORLD_OBJECTIVE_TITLES[worldId];
+  const objectives = overrides.objectives || ["v1", "g1", "r1"].map((suffix) => ({
+    id: worldId + "-" + levelKeys[level] + "-" + suffix,
+    title: definitions[suffix],
+    category: suffix === "v1" ? "Vocabulary" : suffix === "g1" ? "Grammar" : "Reading"
+  }));
   return {
-    level: "Explorer",
-    cefr: "A1+",
-    worldId: "prairie-soleil",
-    topic: "Animals and nature",
+    level,
+    cefr: cefrValues[level],
+    worldId,
+    topic: definitions.theme,
     schoolYear: 5,
     helperLanguage: "fr",
-    objectives: [
-      { id: "animal-vocabulary", title: "Learn animal names", category: "Vocabulary" },
-      { id: "present-simple", title: "Describe animals", category: "Grammar" }
-    ],
-    weakTopics: ["present-simple"],
-    masteredTopics: ["animal-vocabulary"],
-    ...overrides
+    objectives,
+    weakTopics: [objectives.find((item) => item.category === "Grammar")?.id].filter(Boolean),
+    masteredTopics: [objectives.find((item) => item.category === "Vocabulary")?.id].filter(Boolean),
+    ...overrides,
+    worldId,
+    level,
+    objectives
   };
 }
 
 function validAIStory() {
   return {
-    title: "A Visit to the Garden",
-    emoji: "🌼",
-    english: "A young explorer visits the green garden with a friendly guide. They notice three bright flowers near a quiet pond. The guide describes the weather and asks the explorer to compare the colors. After the lesson, they write simple notes about what they saw, which animals visited, and how the plants changed during the warm afternoon.",
+    title: "The Rabbit and the Yellow Bird",
+    emoji: "🐇🌳",
+    english: "A little rabbit lives in a green forest. Every morning, it looks for fresh carrots near a tall tree. A yellow bird visits the rabbit and sings a cheerful song. They walk to a small river, drink cool water, and enjoy the warm sunshine together.",
     words: [
-      { en: "garden", translation: "jardin" },
-      { en: "flowers", translation: "fleurs" },
-      { en: "pond", translation: "étang" }
+      { en: "rabbit", translation: "lapin" },
+      { en: "forest", translation: "forêt" },
+      { en: "carrots", translation: "carottes" }
     ],
-    objectiveIds: ["animal-vocabulary", "present-simple"],
     questions: [
       {
-        id: "q1", objectiveId: "animal-vocabulary", question: "Where does the explorer go?",
-        options: [{id:"A",label:"To a garden"},{id:"B",label:"To a station"},{id:"C",label:"To a cinema"}],
-        correctOptionId: "A", explanation: "L'explorateur visite un jardin."
+        id: "q1", objectiveId: "prairie-soleil-explorer-v1",
+        question: "Which word means « lapin »?",
+        options: [{id:"A",label:"Rabbit"},{id:"B",label:"Bird"},{id:"C",label:"River"}],
+        correctOptionId: "A", explanation: "Rabbit signifie lapin."
       },
       {
-        id: "q2", objectiveId: "present-simple", question: "What do they notice?",
-        options: [{id:"A",label:"Three flowers"},{id:"B",label:"Two buses"},{id:"C",label:"Four books"}],
-        correctOptionId: "A", explanation: "Ils remarquent trois fleurs."
+        id: "q2", objectiveId: "prairie-soleil-explorer-g1",
+        question: "Choose the correct sentence.",
+        options: [{id:"A",label:"The rabbit look for carrots."},{id:"B",label:"The rabbit looks for carrots."},{id:"C",label:"The rabbit looking for carrots."}],
+        correctOptionId: "B", explanation: "Avec « the rabbit », on utilise « looks » au présent simple."
       },
       {
-        id: "q3", objectiveId: "animal-vocabulary", question: "What do they write after the lesson?",
-        options: [{id:"A",label:"A song"},{id:"B",label:"Simple notes"},{id:"C",label:"A recipe"}],
-        correctOptionId: "B", explanation: "Ils écrivent des notes simples."
+        id: "q3", objectiveId: "prairie-soleil-explorer-r1",
+        question: "What does the rabbit look for?",
+        options: [{id:"A",label:"Carrots"},{id:"B",label:"Books"},{id:"C",label:"Shoes"}],
+        correctOptionId: "A", explanation: "Le texte dit que le lapin cherche des carottes."
       }
     ]
   };
@@ -90,7 +129,10 @@ test("generates a validated AI story and preserves supplied objective IDs", asyn
   assert.equal(result.source, "ai");
   assert.equal(result.worldId, "prairie-soleil");
   assert.equal(result.level, "Explorer");
-  assert.deepEqual(Array.from(result.objectiveIds), ["animal-vocabulary", "present-simple"]);
+  assert.deepEqual(
+    Array.from(result.objectiveIds).sort(),
+    ["prairie-soleil-explorer-v1", "prairie-soleil-explorer-g1", "prairie-soleil-explorer-r1"].sort()
+  );
   assert.equal(result.questions.length, 3);
   assert.ok(result.questions.every((question) => question.options.length === 3));
   assert.equal(f.calls(), 1);
@@ -107,7 +149,7 @@ test("normalizes localized option labels returned as objects", async () => {
   const result = await f.service.generateStory(context());
 
   assert.equal(result.source, "ai");
-  assert.equal(result.questions[0].options[0].label, "To a garden");
+  assert.equal(result.questions[0].options[0].label, "Rabbit");
 });
 
 test("fallback stories exist for all four worlds and all three levels", async () => {
@@ -126,10 +168,13 @@ test("fallback stories exist for all four worlds and all three levels", async ()
       assert.equal(result.worldId, worldId);
       assert.equal(result.level, level);
       assert.equal(result.questions.length, 3);
+      const expectedReadingId = worldId + "-" + level.toLowerCase() + "-r1";
       assert.ok(result.questions.every((question) =>
         question.options.length === 3 &&
-        question.options.some((option) => option.id === question.correctOptionId)
+        question.options.some((option) => option.id === question.correctOptionId) &&
+        question.objectiveId === expectedReadingId
       ));
+      assert.deepEqual(Array.from(result.objectiveIds), [expectedReadingId]);
     }
   }
   assert.equal(f.calls(), 12);
@@ -158,6 +203,14 @@ test("rejects an unknown world, mismatched CEFR, and unknown topic IDs", () => {
   });
   assert.throws(() => f.service.validateStoryInput(context({ weakTopics: ["not-an-objective"] })), {
     code: "INVALID_INPUT"
+  });
+  assert.throws(() => f.service.validateStoryInput(context({
+    worldId: "cascade-cristal",
+    objectives: [
+      { id: "cascade-cristal-explorer-v1", title: "Lexique : les objets scolaires", category: "Vocabulary" }
+    ]
+  })), {
+    code: "OBJECTIVE_THEME_MISMATCH"
   });
 });
 
