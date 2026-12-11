@@ -242,7 +242,7 @@ async function submitParentRegistration() {
     };
 
     if (!name || !email || !password || !confirmation) return showError('Remplis tous les champs.');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return showError('Saisis une adresse e-mail valide.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Saisis une adresse e-mail valide.');
     if (password.length < 8) return showError('Le mot de passe doit contenir au moins 8 caractères.');
     if (new TextEncoder().encode(password).length > 72) return showError('Le mot de passe est trop long.');
     if (password !== confirmation) return showError('Les deux mots de passe ne correspondent pas.');
