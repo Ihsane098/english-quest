@@ -417,14 +417,6 @@ function renderPlacementTest() {
 }
 
 // Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
-function applyPlacementLevelToAdventure(correctCount, weakTopics, backendLevel) {
-    // Le test adapte la difficulté, mais tous les enfants commencent dans la Forêt Verte.
-    appState.recommendedStartWorldId = 1;
-    appState.activeWorldId = 1;
-    appState.unlockedWorldIds = [1];
-    appState.weakTopics = Array.isArray(weakTopics) ? weakTopics : [];
-    if (backendLevel) appState.level = backendLevel;
-}
 async function submitPlacementTest() {
     const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
     if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Lumi analyse tes réponses…'; }
