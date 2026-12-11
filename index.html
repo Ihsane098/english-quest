@@ -210,7 +210,24 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     Choisis ton espace pour commencer l'aventure
                 </p>
 
-                <div class="text-7xl sm:text-8xl my-3 select-none">🦊</div>
+                <div class="mascot-stage my-3" role="img" aria-label="Lumi, le dragon mascotte de CurioFun">
+                    <svg class="home-dragon animate-float" viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <ellipse cx="110" cy="166" rx="58" ry="10" fill="#0f766e" opacity=".14"/>
+                      <path d="M72 87 40 62 51 105 75 117M145 85 179 58 166 108 144 119" fill="#8b5cf6" stroke="#5b21b6" stroke-width="5" stroke-linejoin="round"/>
+                      <path d="M83 62 68 30 105 47M130 57 151 27 151 66" fill="#f9a8d4" stroke="#7c3aed" stroke-width="5" stroke-linejoin="round"/>
+                      <path d="M58 102c0-39 25-67 57-67s57 28 57 67v30c0 23-24 35-57 35s-57-12-57-35z" fill="#a78bfa" stroke="#5b21b6" stroke-width="5"/>
+                      <path d="M82 122c8 9 18 13 33 13s25-4 33-13c-5 20-17 29-33 29s-28-9-33-29" fill="#fda4af"/>
+                      <ellipse cx="91" cy="91" rx="7" ry="10" fill="#1e1b4b"/><ellipse cx="139" cy="91" rx="7" ry="10" fill="#1e1b4b"/>
+                      <circle cx="93" cy="87" r="2.5" fill="white"/><circle cx="141" cy="87" r="2.5" fill="white"/>
+                      <circle cx="75" cy="111" r="8" fill="#fb7185" opacity=".65"/><circle cx="155" cy="111" r="8" fill="#fb7185" opacity=".65"/>
+                      <path d="M105 34 110 19 119 35" fill="#facc15" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round"/>
+                      <path d="M64 147 48 163M156 147 172 163" stroke="#5b21b6" stroke-width="9" stroke-linecap="round"/>
+                      <path d="M110 165v12" stroke="#5b21b6" stroke-width="8" stroke-linecap="round"/>
+                      <path d="M168 124q28-3 24 17" fill="none" stroke="#5b21b6" stroke-width="7" stroke-linecap="round"/>
+                      <path d="M191 140l8-8-1 14z" fill="#f97316"/>
+                    </svg>
+                    <span class="mascot-name font-game">Lumi, ton ami magique !</span>
+                </div>
 
                 <div class="max-w-xl mx-auto mb-6 space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -248,9 +265,9 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <!-- Écran Avatar & Pet + Carte interactive -->
         <section id="view-avatar" class="hidden w-full max-w-4xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar & ton Pet</h2>
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar</h2>
                 <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
-                    Choisis le personnage qui te ressemble ou que tu préfères !
+                    Choisis le personnage qui te ressemble. Lumi sera toujours là pour t’accompagner !
                 </p>
 
                 <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
@@ -258,20 +275,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                 </div>
 
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                    <button type="button" onclick="setPet('🐉 Sparky')" class="tile-choice tile-mint">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-3xl mb-1">🐉</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Dragon Sparky</div>
-                        <div class="text-xs font-bold text-slate-600">Compagnon magique</div>
-                    </button>
-                    <button type="button" onclick="setPet('🐶 Pip')" class="tile-choice tile-peach">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-3xl mb-1">🐶</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Chien Pip</div>
-                        <div class="text-xs font-bold text-slate-600">Ami fidèle</div>
-                    </button>
-                </div>
+                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><span class="text-4xl">🐶</span><div class="text-left"><strong class="font-game text-lg">Pip, ton compagnon</strong><p class="text-sm">Il t’encourage pendant toutes tes missions !</p></div></div>
 
                 <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-6 text-left">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
