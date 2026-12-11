@@ -858,12 +858,12 @@ function answerStoryComprehension(isCorrect, topic = 'compréhension') {
     }
 }
 
+const lumiConversationHistory = [];
+
 function prepareOralPromptForWorld(world) {
     const promptEl = document.getElementById('oral-prompt');
     const mascotEl = document.getElementById('lumi-mascot-large');
-    if (mascotEl) {
-        mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
-    }
+    if (mascotEl) mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
     if (promptEl && world) {
         promptEl.textContent = `"Welcome to ${world.title}! Let's speak in English!"`;
     }
@@ -879,75 +879,102 @@ function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
         bubbleEl.className = 'mt-3 inline-block px-5 py-2.5 rounded-3xl bg-amber-100 text-emerald-950 font-game font-bold text-lg border-3 border-amber-400 shadow-lg';
         promptEl.parentElement.appendChild(bubbleEl);
     }
+    if (bubbleEl) bubbleEl.textContent = `🗣️ ${appState.username} : "${spokenText}"`;
+    if (promptEl) promptEl.textContent = lumiReply;
+}
 
-    if (bubbleEl) {
-        bubbleEl.textContent = `🗣️ ${appState.username} : "${spokenText}"`;
+async function requestLumiGroqReply(message) {
+    if (!window.APP_CONFIG?.backendBaseUrl || !APP_CONFIG.endpoints?.lumiChat) {
+        throw new Error("Backend Lumi non configuré. Lance le backend local.");
     }
-    if (promptEl) {
-        promptEl.textContent = `"${lumiReply}"`;
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (typeof authState !== 'undefined' && authState.token) {
+        headers.Authorization = `Bearer ${authState.token}`;
     }
+
+    const response = await fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.lumiChat}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+            message,
+            history: lumiConversationHistory.slice(-8)
+        })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(data.message || `Erreur Lumi API (${response.status})`);
+    }
+    if (typeof data.reply !== 'string' || !data.reply.trim()) {
+        throw new Error("Lumi a envoyé une réponse vide.");
+    }
+
+    lumiConversationHistory.push(
+        { role: 'user', content: message },
+        { role: 'assistant', content: data.reply.trim() }
+    );
+    if (lumiConversationHistory.length > 8) {
+        lumiConversationHistory.splice(0, lumiConversationHistory.length - 8);
+    }
+    return data.reply.trim();
 }
 
 function startOralVoiceExchange() {
     updateDailyStreakOnInteraction(false);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const promptEl = document.getElementById('oral-prompt');
     const mascotEl = document.getElementById('lumi-mascot-large');
-    if (mascotEl) {
-        mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
-    }
-
-    const buildReply = (spoken) => {
-        const lower = (spoken || '').toLowerCase();
-        if (lower.includes('green') || lower.includes('tree') || lower.includes('forest')) {
-            return 'Yes! The green forest is full of magic! What animal do you see?';
-        }
-        if (lower.includes('cat') || lower.includes('dog') || lower.includes('fox')) {
-            return `Awesome! I love that animal too, ${appState.username}! Can you say its color?`;
-        }
-        return `Great voice, ${appState.username}! Tell me one English word you like!`;
-    };
-
-    const saveHelper = (spokenText, replyText) => {
-        if (typeof saveVoiceExchangeToDB === 'function') {
-            saveVoiceExchangeToDB(spokenText, replyText, appState.username, appState.activeWorldId);
-        }
-    };
+    if (mascotEl) mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
 
     if (!SpeechRecognition) {
-        const fallbackSpoken = 'Green forest';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
+        if (promptEl) promptEl.textContent = "La reconnaissance vocale n'est pas disponible. Utilise Google Chrome et autorise le microphone.";
+        showBanner("Microphone non pris en charge", "🎙️");
         return;
     }
 
     try {
         const recognition = new SpeechRecognition();
         recognition.lang = 'en-US';
-        recognition.onresult = (event) => {
-            const spoken = event.results[0][0].transcript;
-            const reply = buildReply(spoken);
-            updateSpeechBubbleNearLumi(spoken, reply);
-            saveHelper(spoken, reply);
-            speakPreview(reply);
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+            if (promptEl) promptEl.textContent = "I'm listening... Speak in English!";
+            showBanner("Lumi t'écoute !", "🎙️");
         };
-        recognition.onerror = () => {
-            const fallbackSpoken = 'Green';
-            const reply = buildReply(fallbackSpoken);
-            updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-            saveHelper(fallbackSpoken, reply);
-            speakPreview(reply);
+
+        recognition.onresult = async (event) => {
+            const spoken = event.results?.[0]?.[0]?.transcript?.trim();
+            if (!spoken) {
+                if (promptEl) promptEl.textContent = "I didn't hear you. Please try again!";
+                return;
+            }
+
+            updateSpeechBubbleNearLumi(spoken, "Lumi réfléchit... ✨");
+            try {
+                const reply = await requestLumiGroqReply(spoken);
+                updateSpeechBubbleNearLumi(spoken, reply);
+                speakPreview(reply);
+            } catch (error) {
+                if (promptEl) promptEl.textContent = "Je n'arrive pas à joindre Lumi pour le moment. Vérifie que le backend et Groq fonctionnent.";
+                showBanner(error.message || "Lumi est momentanément indisponible.", "⚠️");
+            }
         };
+
+        recognition.onerror = (event) => {
+            const message = event.error === 'not-allowed'
+                ? "Autorise le microphone dans les paramètres du navigateur."
+                : "Je n'ai pas bien entendu. Réessaie, s'il te plaît.";
+            if (promptEl) promptEl.textContent = message;
+            showBanner(message, "🎙️");
+        };
+
         recognition.start();
-        showBanner('🎙️ Parle avec Lumi (audio uniquement)...', '🎙️');
-    } catch (err) {
-        const fallbackSpoken = 'Green';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
+    } catch (error) {
+        if (promptEl) promptEl.textContent = "Impossible de démarrer le microphone. Réessaie.";
+        showBanner("Microphone indisponible", "⚠️");
     }
 }
 
