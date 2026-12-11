@@ -2,6 +2,7 @@
 
 const { generateAIResponse } = require("./ai.service");
 const fallbackExplanations = require("../data/fallback-explanations");
+const { validateObjective } = require("../data/objective-catalog");
 
 const LEVELS = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
 const LANGUAGES = { fr: "French", ar: "Arabic", es: "Spanish", en: "English" };
@@ -68,11 +69,15 @@ function validateExplanationInput(context) {
   if (!context.objective || typeof context.objective !== "object" || Array.isArray(context.objective)) {
     throw serviceError("INVALID_OBJECTIVE", "An objective is required");
   }
-  const objective = {
-    id: safeIdentifier(context.objective.id, "objective.id"),
-    title: plainText(context.objective.title, 100, "objective.title"),
-    category: plainText(context.objective.category, 50, "objective.category")
-  };
+  let objective;
+  try {
+    objective = validateObjective(context.objective, worldId, level);
+  } catch (error) {
+    throw serviceError(
+      error.code || "INVALID_OBJECTIVE",
+      "Invalid MySQL objective: " + error.message
+    );
+  }
 
   if (!Array.isArray(context.recentErrors) || context.recentErrors.length < 1 || context.recentErrors.length > 6) {
     throw serviceError("INVALID_ERRORS", "Provide between 1 and 6 recent errors");
