@@ -94,7 +94,8 @@ const mapWorldsConfig = [
         title: 'Forêt Verte',
         icon: '🌲',
         btnClass: 'btn-emerald',
-        targetView: 'view-story',
+        targetView: 'view-world-hub',
+        theme: 'forest',
         topic: 'animaux et nature',
         summary: 'Explore les arbres magiques, rencontre les animaux et découvre leurs noms en anglais.'
     },
@@ -105,7 +106,8 @@ const mapWorldsConfig = [
         title: 'Cascade Bleue',
         icon: '💧',
         btnClass: 'btn-blue',
-        targetView: 'view-quiz',
+        targetView: 'view-world-hub',
+        theme: 'waterfall',
         topic: 'couleurs et météo',
         summary: 'Traverse la rivière scintillante en répondant aux défis de couleurs et d’eau.'
     },
@@ -116,7 +118,8 @@ const mapWorldsConfig = [
         title: 'Sommets Étoilés',
         icon: '🌙',
         btnClass: 'btn-pink',
-        targetView: 'view-oral',
+        targetView: 'view-world-hub',
+        theme: 'mountains',
         topic: 'expressions orales et émotions',
         summary: 'Grimpe sous les étoiles et discute à voix haute avec Lumi.'
     },
@@ -127,7 +130,8 @@ const mapWorldsConfig = [
         title: 'Château Soleil',
         icon: '👑',
         btnClass: 'btn-gold',
-        targetView: 'view-games',
+        targetView: 'view-world-hub',
+        theme: 'castle',
         topic: 'vocabulaire complet et mini-jeux',
         summary: 'Affronte les épreuves finales et les jeux magiques au sommet des nuages.'
     }
@@ -376,32 +380,14 @@ function renderPlacementTest() {
 }
 
 // Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
-function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) {
-    let startWorldId = 1;
-    let normalizedLevel = 'Débutant (Monde 1 • Forêt Verte)';
-    let unlocked = [1];
-
-    if (correctCount >= 3 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('avanc'))) {
-        startWorldId = 3;
-        normalizedLevel = 'Avancé (Départ Monde 3 • Sommets Étoilés)';
-        unlocked = [1, 2, 3];
-    } else if (correctCount === 2 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('interm'))) {
-        startWorldId = 2;
-        normalizedLevel = 'Intermédiaire (Départ Monde 2 • Cascade Bleue)';
-        unlocked = [1, 2];
-    } else {
-        startWorldId = 1;
-        normalizedLevel = 'Débutant (Départ Monde 1 • Forêt Verte)';
-        unlocked = [1];
-    }
-
-    appState.level = normalizedLevel;
-    appState.recommendedStartWorldId = startWorldId;
-    appState.activeWorldId = startWorldId;
-    appState.unlockedWorldIds = Array.from(new Set([...appState.unlockedWorldIds, ...unlocked]));
-    appState.weakTopics = weakTopics.length ? weakTopics : ['vocabulaire général'];
+function applyPlacementLevelToAdventure(correctCount, weakTopics, backendLevel) {
+    // Le test adapte la difficulté, mais tous les enfants commencent dans la Forêt Verte.
+    appState.recommendedStartWorldId = 1;
+    appState.activeWorldId = 1;
+    appState.unlockedWorldIds = [1];
+    appState.weakTopics = Array.isArray(weakTopics) ? weakTopics : [];
+    if (backendLevel) appState.level = backendLevel;
 }
-
 async function submitPlacementTest() {
     updateDailyStreakOnInteraction(false);
 
@@ -504,15 +490,40 @@ async function openWorld(worldId) {
     const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
     const state = (appState.worlds || []).find(item => item.id === world.key);
-    if (state && !['unlocked', 'completed'].includes(state.status)) return showBanner('Ce monde est encore verrouillé.', '🔒');
-    if (!state && worldId !== 1) return showBanner('Le serveur doit confirmer le déblocage de ce monde.', '🔒');
+    if (!state || !['unlocked', 'completed'].includes(state.status)) return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     appState.activeWorldId = worldId;
     document.body.setAttribute('data-world', world.key);
-    switchView('view-lesson');
-    await loadLessonForWorld(world);
+    renderWorldHub(world);
+    switchView('view-world-hub');
 }
 
+function renderWorldHub(world) {
+    const state = (appState.worlds || []).find(item => item.id === world.key);
+    const title = document.getElementById('hub-world-title');
+    const description = document.getElementById('hub-world-description');
+    const kicker = document.getElementById('hub-world-kicker');
+    const progress = document.getElementById('hub-world-progress');
+    if (title) title.textContent = world.icon + ' ' + world.title;
+    if (description) description.textContent = world.summary + ' Choisis ton activité !';
+    if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
+    if (progress) {
+        const mastery = Math.max(0, Math.min(100, Number(state?.mastery || 0)));
+        progress.innerHTML = '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div><div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>';
+    }
+    const lumi = document.getElementById('hub-lumi-card');
+    if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
+}
 
+async function openWorldActivity(activity) {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    if (activity === 'story') { switchView('view-story'); return; }
+    if (activity === 'speaking') { prepareOralPromptForWorld(world); switchView('view-oral'); return; }
+    if (activity === 'games') { switchView('view-games'); return; }
+    switchView('view-lesson');
+    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key) await loadLessonForWorld(world);
+    if (activity === 'practice' && appState.currentLesson?.contentId) await loadExercisesForLesson();
+}
 function handleWorldCardClick(worldId) {
     openWorld(worldId);
 }
@@ -604,7 +615,7 @@ async function completeCurrentMapWorld() {
 
 
 function switchView(id) {
-    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-story','view-oral','view-games','view-lesson'].forEach(view => {
+    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
