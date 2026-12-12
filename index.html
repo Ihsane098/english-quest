@@ -386,18 +386,44 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             </div>
         </section>
 
-        <!-- Chat audio uniquement avec Lumi -->
-        <section id="view-oral" class="hidden w-full max-w-3xl mx-auto">
-            <div class="surface-card p-6 sm:p-8 text-center">
-                <div id="lumi-mascot-large" class="text-8xl mb-4">🐉🎙️</div>
-                <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 mb-6">
-                    <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
-                        "What color is the forest?"
-                    </p>
+        <!-- Atelier de prononciation : Voice avec Lumi -->
+        <section id="view-oral" class="hidden w-full max-w-4xl mx-auto">
+            <div class="voice-workshop surface-card p-5 sm:p-8 text-center">
+                <div class="voice-workshop__decor" aria-hidden="true">
+                    <span class="voice-spark voice-spark--one">✦</span>
+                    <span class="voice-spark voice-spark--two">★</span>
+                    <span class="voice-spark voice-spark--three">✧</span>
+                    <span class="voice-cloud voice-cloud--left"></span>
+                    <span class="voice-cloud voice-cloud--right"></span>
                 </div>
-                <div class="flex flex-wrap justify-center gap-4">
-                    <button type="button" onclick="startOralVoiceExchange()" class="tile-choice tile-mint px-8 py-4 text-lg font-game font-bold">🎙️ Parler</button>
-                    <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="tile-choice tile-sun px-8 py-4 text-lg font-game font-bold">🔊 Écouter</button>
+                <div class="relative z-10">
+                    <span class="voice-kicker">🎧 SPEAKING TIME</span>
+                    <h2 class="font-game text-3xl sm:text-4xl font-bold text-slate-900 mt-3 mb-2">L’atelier de la voix</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mb-6">Écoute, répète et fais briller ta prononciation !</p>
+
+                    <div class="voice-sound-stage mb-5" aria-hidden="true">
+                        <span class="voice-orbit voice-orbit--one"></span>
+                        <span class="voice-orbit voice-orbit--two"></span>
+                        <div id="lumi-mascot-large" class="voice-mic-orb"><span>🎙️</span></div>
+                        <div class="voice-sound-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
+
+                    <div class="voice-prompt-card mb-5">
+                        <div class="flex items-center justify-center gap-2 mb-3">
+                            <span class="text-xl">💬</span>
+                            <span class="voice-prompt-label">TA PHRASE À PRONONCER</span>
+                        </div>
+                        <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
+                            "What color is the forest?"
+                        </p>
+                        <p class="text-sm text-slate-500 mt-3">Prends ton temps. Tu peux réécouter autant de fois que tu veux.</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
+                        <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="voice-listen-button tile-choice tile-sun px-7 py-4 text-base sm:text-lg font-game font-bold">🔊 Écouter le modèle</button>
+                        <button type="button" onclick="startOralVoiceExchange()" class="voice-record-button tile-choice tile-mint px-8 py-4 text-base sm:text-lg font-game font-bold">🎤 À toi de parler !</button>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-5">⭐ Chaque essai te fait progresser. Bravo d’oser parler anglais ! ⭐</p>
                 </div>
             </div>
         </section>
