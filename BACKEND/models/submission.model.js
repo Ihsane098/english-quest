@@ -3,6 +3,8 @@ const {id,fail,transaction}=require("./helpers");
 const {loadState}=require("./world.model");
 const {requireWorld,calculateWorldMastery}=require("../services/world.service");
 const {calculateObjectiveMastery}=require("../services/mastery.service");
+const {readEvidence}=require("./explanation.model");
+const {CATEGORIES}=require("../services/explanation-integration.service");
 const {decode}=require("../services/content-storage.service");
 const {validateSubmission,gradeAnswers,checkReplay,summarize}=require("../services/submission.service");
 
@@ -87,9 +89,17 @@ async function submitAnswers(childId,body){
             progress.push({objectiveId,totalAnswers:o.totalAnswers,correctAnswers:o.correctAnswers,
                 incorrectAnswers:o.incorrectAnswers,mastery:o.mastery,isMastered:o.isMastered});
         }
+        const helpSuggestions=[];
+        for(const objectiveId of touched){
+            const o=active.get(objectiveId);
+            if(!CATEGORIES.includes(o.category)||!objectiveId.endsWith("-rev2"))continue;
+            const evidence=await readEvidence(conn,childId,content.worldId,level,objectiveId);
+            if(evidence.eligible)helpSuggestions.push({worldId:content.worldId,objectiveId,title:o.title,
+                recentErrorCount:evidence.errorCount,recentQuestionCount:evidence.distinctQuestions});
+        }
         const world=calculateWorldMastery(scoped);
         return {contentId:submission.contentId,attemptKey:submission.attemptKey,replay,
-            ...summarize(graded),objectiveProgress:progress,
+            ...summarize(graded),objectiveProgress:progress,helpSuggestions,
             world:{worldId:content.worldId,mastery:world.mastery,
                 masteredObjectives:world.masteredObjectives,requiredObjectives:world.requiredObjectives,
                 canComplete:requireWorld(state,content.worldId).status!=="completed"&&world.canComplete}};
