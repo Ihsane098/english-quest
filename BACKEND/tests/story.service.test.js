@@ -69,8 +69,12 @@ function context(overrides = {}) {
   const levelKeys = { Starter: "starter", Explorer: "explorer", Adventurer: "adventurer" };
   const cefrValues = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
   const definitions = WORLD_OBJECTIVE_TITLES[worldId] || WORLD_OBJECTIVE_TITLES["prairie-soleil"];
+  // Le fixture doit toujours construire des objectifs valides : un monde inconnu
+  // est testé par validateStoryInput, pas par le helper qui prépare ses données.
+  const objectiveWorldId = WORLD_OBJECTIVE_TITLES[worldId] ? worldId : "prairie-soleil";
+  const objectiveLevel = Object.prototype.hasOwnProperty.call(levelKeys, level) ? level : "Explorer";
   const objectives = overrides.objectives || ["v1", "g1", "r1"].map((suffix) => ({
-    id: objectiveCatalog.objectiveIdFor(worldId, level, suffix),
+    id: objectiveCatalog.objectiveIdFor(objectiveWorldId, objectiveLevel, suffix),
     title: definitions[suffix],
     category: suffix === "v1" ? "Vocabulary" : suffix === "g1" ? "Grammar" : "Reading"
   }));
