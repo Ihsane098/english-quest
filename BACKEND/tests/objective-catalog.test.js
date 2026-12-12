@@ -79,7 +79,20 @@ test('rejects legacy IDs and rejects categories inconsistent with the V2 suffix'
     category: 'Vocabulary'
   }, 'prairie-soleil', 'Explorer'), { code: 'OBJECTIVE_CATEGORY_MISMATCH' });
 
-  assert.throws(() => catalog.objectiveIdFor('prairie-soleil', 'Explorer', 'g1'), {
-    code: 'INVALID_OBJECTIVE'
-  });
+  assert.equal(
+    catalog.objectiveIdFor('prairie-soleil', 'Explorer', 'g1'),
+    'prairie-soleil-explorer-g1-rev2'
+  );
+  assert.equal(
+    catalog.objectiveIdFor('prairie-soleil', 'Explorer', 'g1-rev2'),
+    'prairie-soleil-explorer-g1-rev2'
+  );
+});
+
+test('world-topic matching accepts catalogue wording and rejects unrelated themes', () => {
+  assert.equal(catalog.matchesWorldTheme('Weather forecast, rain and clothing', 'cascade-cristal'), true);
+  assert.equal(catalog.matchesWorldTheme('Polite dialogue and asking for help', 'sommets-etoiles'), true);
+  assert.equal(catalog.matchesWorldTheme('Animals, habitats and wildlife', 'prairie-soleil'), true);
+  assert.equal(catalog.matchesWorldTheme('Reading, grammar and revision', 'chateau-nuages'), true);
+  assert.equal(catalog.matchesWorldTheme('Weather forecast', 'prairie-soleil'), false);
 });
