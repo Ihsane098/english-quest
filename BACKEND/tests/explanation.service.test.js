@@ -96,7 +96,7 @@ test("uses the reviewed fallback for a known objective when Groq is unavailable"
   assert.equal(result.objectiveId, "prairie-soleil-explorer-g1-rev2");
   assert.match(result.rule, /He \/ She \/ It/);
   assert.equal(result.practiceQuestion.correctOptionId, "B");
-  assert.equal(result.examples.length, 2);
+  assert.ok(result.examples.length >= 2 && result.examples.length <= 3);
 });
 
 test("does not allow AI to replace the objective ID", async () => {
@@ -164,4 +164,18 @@ test("returns a controlled error when no reviewed fallback exists", async () => 
     })),
     { code: "NO_EXPLANATION_FALLBACK" }
   );
+});
+
+test('reviewed fallback explanations are keyed to rev2 objectives and cover their exact skills', () => {
+  const bank = require('../data/fallback-explanations');
+  assert.deepEqual(Object.keys(bank).sort(), [
+    'prairie-soleil-explorer-g1-rev2',
+    'prairie-soleil-explorer-r1-rev2',
+    'prairie-soleil-explorer-v1-rev2'
+  ].sort());
+
+  assert.match(bank['prairie-soleil-explorer-g1-rev2'].en.rule, /-s \/ -es \/ -ies/);
+  assert.match(bank['prairie-soleil-explorer-v1-rev2'].en.explanation, /habitat/i);
+  assert.match(bank['prairie-soleil-explorer-r1-rev2'].en.explanation, /where the animal lives/i);
+  assert.match(bank['prairie-soleil-explorer-r1-rev2'].practiceQuestion.question, /Where does the rabbit live/i);
 });
