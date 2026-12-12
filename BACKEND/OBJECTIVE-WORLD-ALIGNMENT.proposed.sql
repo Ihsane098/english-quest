@@ -1,0 +1,8 @@
+-- OBSOLETE - NE PAS EXECUTER.
+-- Ce brouillon est remplace par BACKEND/database/migrations/006_pedagogical_catalogue_rev2.sql
+-- dans la branche feature/adaptive-learning-database.
+-- La migration 006 cree de nouveaux identifiants suffixes -rev2 et preserve
+-- les anciens identifiants pour l'historique. Ce fichier est conserve uniquement
+-- comme trace du travail de revue initiale.
+-- Toute modification de la base doit etre effectuee par la responsable MySQL,
+-- apres validation pedagogique, sauvegarde et coordination avec l'equipe.
