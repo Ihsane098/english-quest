@@ -99,7 +99,7 @@ const OBJECTIVE_IDS = new Set(
 function normalize(value) {
   return String(value || '')
     .normalize('NFD')
-    .replace(/\\p{M}/gu, '')
+    .replace(/\p{M}/gu, '')
     .toLowerCase();
 }
 
