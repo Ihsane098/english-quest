@@ -1,6 +1,7 @@
 "use strict";
 const {id,fail,transaction}=require("./helpers");
 const {loadAdaptivePlan}=require("./adaptive.model");
+const {validateLessonSnapshot}=require("../services/lesson-integration.service");
 const {normalizeGenerated,toPublicContent,decode}=require("../services/content-storage.service");
 const CONTENT_FIELDS="id, world_id AS worldId, english_level AS level, content_type AS contentType, parent_content_id AS parentContentId, title, content, source";
 async function findOwned(conn,childId,contentId){
@@ -22,11 +23,12 @@ async function readPublic(conn,childId,row,plan){
 }
 // Appel interne seulement, apres generation et validation IA (hors transaction).
 // Recontrole le niveau, le monde et les objectifs sous verrou enfant.
-async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated,assessmentEligible=false}){
+async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated,assessmentEligible=false,lessonContext=null}){
     id(childId,"childId");
     if(typeof assessmentEligible!=="boolean" || (assessmentEligible && type==="lesson"))
         fail("VALIDATION","Eligibilite pedagogique invalide");
     if(!["lesson","exercise","story"].includes(type))fail("VALIDATION","Type de contenu invalide");
+    if(lessonContext!==null&&type!=="lesson")fail("VALIDATION","Instantane reserve au cours");
     if(type==="exercise")id(parentContentId,"parentContentId");
     else if(parentContentId!==null)fail("VALIDATION","Ce contenu ne peut pas avoir de cours parent");
     return transaction(async conn=>{
@@ -40,10 +42,11 @@ async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=
             parentObjectiveIds=decode(parent.content).objectiveIds;
         }
         const clean=normalizeGenerated({type,generated,plan,parentObjectiveIds});
+        const snapshot=lessonContext===null?null:validateLessonSnapshot(lessonContext,plan,generated);
         const [saved]=await conn.execute(
             `INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source)
              VALUES (?,?,?,?,?,?,?,?)`,
-            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible}),clean.source]);
+            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible,...(snapshot?{lessonContext:snapshot}:{})}),clean.source]);
         for(const q of clean.questions){
             await conn.execute(
                 `INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order)
