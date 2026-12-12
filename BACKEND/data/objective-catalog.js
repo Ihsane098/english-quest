@@ -71,14 +71,17 @@ const SUFFIX_CATEGORIES = Object.freeze({
   g1: 'Grammar',
   g2: 'Grammar',
   r1: 'Reading',
-  s1: 'Speaking',
-  'v1-rev2': 'Vocabulary',
-  'v2-rev2': 'Vocabulary',
-  'g1-rev2': 'Grammar',
-  'g2-rev2': 'Grammar',
-  'r1-rev2': 'Reading',
-  's1-rev2': 'Speaking'
+  s1: 'Speaking'
 });
+
+const SQL_SUFFIX_CATEGORIES = Object.freeze(
+  Object.fromEntries(
+    Object.entries(OBJECTIVE_SUFFIXES).map(([logicalSuffix, item]) => [
+      item.sqlSuffix,
+      item.category
+    ])
+  )
+);
 
 const WORLD_IDS = Object.freeze(Object.keys(WORLD_THEMES));
 const SQL_SUFFIXES = Object.freeze(
@@ -160,7 +163,7 @@ function validateObjective(objective, worldId, level) {
   }
 
   const sqlSuffix = id.slice(expectedPrefix.length);
-  const expectedCategory = SUFFIX_CATEGORIES[sqlSuffix];
+  const expectedCategory = SQL_SUFFIX_CATEGORIES[sqlSuffix];
   if (!expectedCategory || expectedCategory !== category) {
     throw Object.assign(new Error(
       `Objective category "${category}" does not match ID suffix "${sqlSuffix}" (expected "${expectedCategory || 'known V2 suffix'}")`
@@ -176,11 +179,16 @@ function validateObjective(objective, worldId, level) {
   // Important : ne pas imposer de mots-clés au titre/description SQL.
   // La migration 006 contient des compétences cohérentes avec leur monde
   // dont le libellé est formulé autour d'une structure grammaticale ou d'un dialogue.
+  const logicalSuffix = Object.keys(OBJECTIVE_SUFFIXES).find(
+    (key) => OBJECTIVE_SUFFIXES[key].sqlSuffix === sqlSuffix
+  );
+
   return {
     id,
     title,
     category,
-    suffix: sqlSuffix,
+    suffix: logicalSuffix,
+    sqlSuffix,
     ...(description ? { description } : {})
   };
 }
@@ -191,6 +199,7 @@ module.exports = {
   LEVEL_KEYS,
   OBJECTIVE_SUFFIXES,
   SUFFIX_CATEGORIES,
+  SQL_SUFFIX_CATEGORIES,
   WORLD_IDS,
   OBJECTIVE_IDS,
   objectiveIdFor,
