@@ -102,7 +102,7 @@ test('world-topic matching accepts catalogue wording and rejects unrelated theme
 test('all 72 SQL rows in migration 006 are accepted with their real category and scope', () => {
   const migrationPath = path.join(__dirname, '../database/migrations/006_pedagogical_catalogue_rev2.sql');
   const sql = fs.readFileSync(migrationPath, 'utf8');
-  const rowPattern = /\\('([^']*)','([^']*)','([^']*)','([^']*)','([^']*)','([^']*)',([01]),([01])\\)/g;
+  const rowPattern = /\('([^']*)','([^']*)','([^']*)','([^']*)','([^']*)','([^']*)',([01]),([01])\)/g;
   const rows = [...sql.matchAll(rowPattern)].map((match) => ({
     id: match[1],
     worldId: match[2],
