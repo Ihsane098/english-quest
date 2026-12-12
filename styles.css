@@ -170,3 +170,31 @@ h1, h2, h3, h4, .font-game {
 .parent-illustration-wrap{width:100%;height:116px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;overflow:hidden}
 .parent-illustration{display:block;width:auto;height:116px;max-width:100%;object-fit:contain;filter:drop-shadow(0 7px 8px rgba(120,70,50,.12))}
 @media(max-width:640px){.parent-illustration-wrap{height:100px}.parent-illustration{height:100px}}
+
+
+/* CurioFun — atelier vocal enfant */
+.voice-workshop{position:relative;isolation:isolate;overflow:hidden;border:2px solid #d9e9ff;background:linear-gradient(145deg,#fff9ee 0%,#f1f8ff 48%,#f8f0ff 100%);box-shadow:0 18px 45px rgba(100,125,180,.13)}
+.voice-workshop__decor{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.voice-spark{position:absolute;color:#f4bd56;font-size:25px;animation:voiceTwinkle 2.8s ease-in-out infinite}
+.voice-spark--one{top:9%;left:8%}.voice-spark--two{top:17%;right:9%;font-size:20px;animation-delay:.7s}.voice-spark--three{bottom:13%;left:13%;font-size:18px;animation-delay:1.2s}
+.voice-cloud{position:absolute;width:150px;height:54px;border-radius:50px;background:rgba(255,255,255,.58);filter:blur(1px)}
+.voice-cloud:before,.voice-cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+.voice-cloud:before{width:62px;height:62px;left:25px;top:-25px}.voice-cloud:after{width:48px;height:48px;right:24px;top:-17px}
+.voice-cloud--left{left:-65px;top:34%}.voice-cloud--right{right:-70px;bottom:23%;transform:scale(.8)}
+.voice-kicker,.voice-prompt-label{display:inline-flex;align-items:center;justify-content:center;letter-spacing:.12em;font-weight:900;color:#7181bd;font-size:11px}
+.voice-kicker{padding:8px 15px;border-radius:99px;background:#fff;border:1px solid #e6e8ff;box-shadow:0 4px 12px #aab6df25}
+.voice-sound-stage{height:176px;position:relative;display:flex;align-items:center;justify-content:center}
+.voice-mic-orb{position:relative;z-index:2;width:112px;height:112px;border-radius:38px;display:grid;place-items:center;background:linear-gradient(145deg,#b7f0df,#b8d9ff);border:7px solid rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(104,151,192,.2),inset 0 2px 8px #fff}
+.voice-mic-orb span{font-size:48px;filter:drop-shadow(0 4px 3px #7996ad35)}
+.voice-orbit{position:absolute;border:2px dashed rgba(126,155,214,.35);border-radius:50%;width:150px;height:150px}
+.voice-orbit--two{width:174px;height:174px;border-style:solid;border-color:rgba(240,177,190,.28)}
+.voice-sound-wave{position:absolute;bottom:3px;display:flex;align-items:center;gap:5px;height:24px}
+.voice-sound-wave i{display:block;width:5px;border-radius:9px;background:#9bc9db;height:8px;animation:voiceWave 1s ease-in-out infinite alternate}
+.voice-sound-wave i:nth-child(2),.voice-sound-wave i:nth-child(6){height:15px;animation-delay:.15s}.voice-sound-wave i:nth-child(3),.voice-sound-wave i:nth-child(5){height:21px;animation-delay:.3s}.voice-sound-wave i:nth-child(4){height:13px;animation-delay:.45s}
+.voice-prompt-card{position:relative;padding:22px 16px;border-radius:25px;background:rgba(255,255,255,.88);border:2px solid #dce8ff;box-shadow:0 8px 22px rgba(112,139,190,.09)}
+.voice-record-button{background:linear-gradient(135deg,#b8efd9,#9edfc9)!important;color:#285c50!important;border:2px solid #8ed8bf!important;box-shadow:0 6px 0 #78c5aa!important}
+.voice-listen-button{background:linear-gradient(135deg,#ffe7a9,#ffdc8c)!important;color:#74531c!important;border:2px solid #f4d17d!important;box-shadow:0 6px 0 #e9c36b!important}
+.voice-record-button:hover,.voice-listen-button:hover{transform:translateY(-2px)}
+@keyframes voiceWave{from{transform:scaleY(.55);opacity:.65}to{transform:scaleY(1.15);opacity:1}}
+@keyframes voiceTwinkle{0%,100%{transform:scale(.85) rotate(0);opacity:.65}50%{transform:scale(1.15) rotate(18deg);opacity:1}}
+@media(max-width:640px){.voice-workshop{padding:20px 14px}.voice-sound-stage{height:158px}.voice-mic-orb{width:98px;height:98px;border-radius:34px}.voice-mic-orb span{font-size:42px}.voice-prompt-card{padding:18px 12px}}
