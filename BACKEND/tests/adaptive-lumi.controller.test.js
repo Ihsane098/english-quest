@@ -41,19 +41,19 @@ function fixture(poolExecute, overrides = {}) {
 
 const objectives = [
   {
-    id: 'prairie-soleil-explorer-v1',
+    id: 'prairie-soleil-explorer-v1-rev2',
     title: 'Lexique : les animaux de la forêt',
     category: 'Vocabulary',
     description: 'Comprendre le vocabulaire des animaux et de la nature.'
   },
   {
-    id: 'prairie-soleil-explorer-g1',
+    id: 'prairie-soleil-explorer-g1-rev2',
     title: 'Structures : décrire les animaux au présent simple',
     category: 'Grammar',
     description: 'Décrire les animaux de la forêt au présent simple.'
   },
   {
-    id: 'prairie-soleil-explorer-r1',
+    id: 'prairie-soleil-explorer-r1-rev2',
     title: 'Lire : comprendre une histoire sur les animaux',
     category: 'Reading',
     description: 'Lire une histoire courte sur les animaux.'
