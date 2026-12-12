@@ -43,7 +43,7 @@ function context(overrides = {}) {
     worldId: "prairie-soleil",
     helperLanguage: "fr",
     objective: {
-      id: "prairie-soleil-explorer-g1",
+      id: "prairie-soleil-explorer-g1-rev2",
       title: "Structures : décrire les animaux au présent simple",
       category: "Grammar"
     },
@@ -57,7 +57,7 @@ function context(overrides = {}) {
 
 function validAIExplanation() {
   return {
-    objectiveId: "prairie-soleil-explorer-g1",
+    objectiveId: "prairie-soleil-explorer-g1-rev2",
     title: "Le présent simple avec he et she",
     encouragement: "Tu progresses bien !",
     identifiedDifficulty: "Oubli du s avec he et she.",
@@ -82,7 +82,7 @@ test("generates a validated personalized explanation", async () => {
   const result = await f.service.generateExplanation(context());
 
   assert.equal(result.source, "ai");
-  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1");
+  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1-rev2");
   assert.equal(result.examples.length, 2);
   assert.equal(result.practiceQuestion.correctOptionId, "B");
   assert.equal(f.calls(), 1);
@@ -93,7 +93,7 @@ test("uses the reviewed fallback for a known objective when Groq is unavailable"
   const result = await f.service.generateExplanation(context());
 
   assert.equal(result.source, "fallback");
-  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1");
+  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1-rev2");
   assert.match(result.rule, /He \/ She \/ It/);
   assert.equal(result.practiceQuestion.correctOptionId, "B");
   assert.equal(result.examples.length, 2);
@@ -106,7 +106,7 @@ test("does not allow AI to replace the objective ID", async () => {
   const result = await f.service.generateExplanation(context());
 
   assert.equal(result.source, "fallback");
-  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1");
+  assert.equal(result.objectiveId, "prairie-soleil-explorer-g1-rev2");
 });
 
 test("rejects unknown worlds, mismatched levels, and personal information", () => {
@@ -137,9 +137,22 @@ test("rejects generic or cross-world MySQL objective IDs", () => {
   });
   assert.throws(() => f.service.validateExplanationInput(context({
     worldId: "cascade-cristal",
-    objective: { id: "cascade-cristal-explorer-v1", title: "Lexique : les objets scolaires", category: "Vocabulary" }
+    objective: {
+      id: "prairie-soleil-explorer-v1-rev2",
+      title: "Nommer les animaux et leurs habitats",
+      category: "Vocabulary"
+    }
   })), {
-    code: "OBJECTIVE_THEME_MISMATCH"
+    code: "OBJECTIVE_SCOPE_MISMATCH"
+  });
+  assert.throws(() => f.service.validateExplanationInput(context({
+    objective: {
+      id: "prairie-soleil-explorer-g1-rev2",
+      title: "Décrire les habitudes au présent simple",
+      category: "Vocabulary"
+    }
+  })), {
+    code: "OBJECTIVE_CATEGORY_MISMATCH"
   });
 });
 
@@ -147,7 +160,7 @@ test("returns a controlled error when no reviewed fallback exists", async () => 
   const f = fixture(() => { throw new Error("Groq unavailable"); });
   await assert.rejects(
     f.service.generateExplanation(context({
-      objective: { id: "prairie-soleil-explorer-g2", title: "Phrases : exprimer les goûts sur la nature", category: "Grammar" }
+      objective: { id: "prairie-soleil-explorer-g2-rev2", title: "Phrases : exprimer les goûts sur la nature", category: "Grammar" }
     })),
     { code: "NO_EXPLANATION_FALLBACK" }
   );
