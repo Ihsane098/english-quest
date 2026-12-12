@@ -7,7 +7,7 @@ const LEVELS = new Set(["Starter", "Explorer", "Adventurer"]);
 // Initialisation idempotente apres placement pour les nouveaux enfants.
 async function loadState(conn, childId) {
     id(childId, "childId");
-    const [[child]] = await conn.execute("SELECT id FROM children WHERE id = ? FOR UPDATE", [childId]);
+    const [[child]] = await conn.execute("SELECT id, school_year AS schoolYear, helper_language AS helperLanguage FROM children WHERE id = ? FOR UPDATE", [childId]);
     if (!child) fail("NOT_FOUND", "Profil enfant introuvable");
     const [[stats]] = await conn.execute(
         "SELECT english_level AS level FROM child_stats WHERE child_id = ? FOR UPDATE", [childId]);
@@ -31,7 +31,10 @@ async function loadState(conn, childId) {
          WHERE w.active = TRUE AND p.child_id = ? ORDER BY w.sort_order, w.id`,
         [childId]);
     const [raw] = await conn.execute(
-        `SELECT o.id, o.world_id AS worldId, o.title, o.category, o.is_required AS isRequired,
+        `SELECT o.id, o.world_id AS worldId, o.title, o.category, o.description, o.is_required AS isRequired,
+                COALESCE(p.total_answers, 0) AS totalAnswers,
+                COALESCE(p.correct_answers, 0) AS correctAnswers,
+                COALESCE(p.incorrect_answers, 0) AS incorrectAnswers,
                 COALESCE(p.is_mastered, 0) AS isMastered,
                 COALESCE(p.mastery_percentage, 0) AS mastery
          FROM world_objectives o JOIN worlds w ON w.id = o.world_id AND w.active = TRUE
@@ -40,9 +43,10 @@ async function loadState(conn, childId) {
         [childId, stats.level]);
     const objectives = raw.map(o => ({
         ...o, isRequired: Number(o.isRequired) === 1, isMastered: Number(o.isMastered) === 1,
-        mastery: Number(o.mastery)
+        mastery: Number(o.mastery), totalAnswers:Number(o.totalAnswers),
+        correctAnswers:Number(o.correctAnswers), incorrectAnswers:Number(o.incorrectAnswers)
     }));
-    return { state: summarizeWorlds(rows, objectives), objectives, level: stats.level };
+    return { state: summarizeWorlds(rows, objectives), objectives, level: stats.level, child };
 }
 async function listWorlds(childId) {
     return transaction(async conn => (await loadState(conn, childId)).state);
@@ -75,4 +79,5 @@ async function completeWorld(childId, worldId) {
         return { ...(await loadState(conn, childId)).state, ...decision };
     });
 }
-module.exports = { listWorlds, getWorldProgress, completeWorld };
+// Interne : a appeler dans une transaction avec le meme verrou enfant.
+module.exports = { listWorlds, getWorldProgress, completeWorld, loadState };
