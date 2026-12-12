@@ -259,9 +259,9 @@ test('Reading fallback texts match the revised skills and formats', () => {
   const summitsStarter = fallbackStories['sommets-etoiles'].Starter.english;
   const summitsExplorer = fallbackStories['sommets-etoiles'].Explorer.english;
   const summitsAdventurer = fallbackStories['sommets-etoiles'].Adventurer.english;
-  assert.equal(summitsStarter.split('\\n').length, 4);
-  assert.equal(summitsExplorer.split('\\n').length, 5);
-  assert.equal(summitsAdventurer.split('\\n').length, 7);
+  assert.equal(summitsStarter.split('\n').length, 4);
+  assert.equal(summitsExplorer.split('\n').length, 5);
+  assert.equal(summitsAdventurer.split('\n').length, 7);
   assert.match(summitsExplorer, /Would you like me to walk beside you/);
   assert.match(summitsAdventurer, /finish it together/);
 
