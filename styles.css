@@ -164,3 +164,9 @@ h1, h2, h3, h4, .font-game {
 /* Mascotte Lumi en illustration 3D */
 .home-dragon-3d{display:block;width:clamp(190px,30vw,285px);height:auto;max-height:300px;object-fit:contain;filter:drop-shadow(0 16px 18px rgba(76,29,149,.24));}
 @media(max-width:640px){.home-dragon-3d{width:190px;max-height:230px}}
+
+
+/* Illustration 3D des parents sur l'écran de choix */
+.parent-illustration-wrap{width:100%;height:116px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;overflow:hidden}
+.parent-illustration{display:block;width:auto;height:116px;max-width:100%;object-fit:contain;filter:drop-shadow(0 7px 8px rgba(120,70,50,.12))}
+@media(max-width:640px){.parent-illustration-wrap{height:100px}.parent-illustration{height:100px}}
