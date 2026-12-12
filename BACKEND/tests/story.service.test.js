@@ -70,7 +70,7 @@ function context(overrides = {}) {
   const cefrValues = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
   const definitions = WORLD_OBJECTIVE_TITLES[worldId] || WORLD_OBJECTIVE_TITLES["prairie-soleil"];
   const objectives = overrides.objectives || ["v1", "g1", "r1"].map((suffix) => ({
-    id: worldId + "-" + levelKeys[level] + "-" + suffix,
+    id: objectiveCatalog.objectiveIdFor(worldId, level, suffix),
     title: definitions[suffix],
     category: suffix === "v1" ? "Vocabulary" : suffix === "g1" ? "Grammar" : "Reading"
   }));
@@ -95,7 +95,7 @@ function validAIStory() {
   return {
     title: "The Rabbit and the Yellow Bird",
     emoji: "🐇🌳",
-    objectiveIds: ["prairie-soleil-explorer-r1"], // Simule une liste incomplète renvoyée par le modèle; le serveur dérive la liste réelle des questions.
+    objectiveIds: ["prairie-soleil-explorer-r1-rev2"], // Simule une liste incomplète renvoyée par le modèle; le serveur dérive la liste réelle des questions.
     english: "A little rabbit lives in a green forest. Every morning, it looks for fresh carrots near a tall tree. A yellow bird visits the rabbit and sings a cheerful song. They walk to a small river, drink cool water, and enjoy the warm sunshine together.",
     words: [
       { en: "rabbit", translation: "lapin" },
@@ -104,19 +104,19 @@ function validAIStory() {
     ],
     questions: [
       {
-        id: "q1", objectiveId: "prairie-soleil-explorer-v1",
+        id: "q1", objectiveId: "prairie-soleil-explorer-v1-rev2",
         question: "Which word means « lapin »?",
         options: [{id:"A",label:"Rabbit"},{id:"B",label:"Bird"},{id:"C",label:"River"}],
         correctOptionId: "A", explanation: "Rabbit signifie lapin."
       },
       {
-        id: "q2", objectiveId: "prairie-soleil-explorer-g1",
+        id: "q2", objectiveId: "prairie-soleil-explorer-g1-rev2",
         question: "Choose the correct sentence.",
         options: [{id:"A",label:"The rabbit look for carrots."},{id:"B",label:"The rabbit looks for carrots."},{id:"C",label:"The rabbit looking for carrots."}],
         correctOptionId: "B", explanation: "Avec « the rabbit », on utilise « looks » au présent simple."
       },
       {
-        id: "q3", objectiveId: "prairie-soleil-explorer-r1",
+        id: "q3", objectiveId: "prairie-soleil-explorer-r1-rev2",
         question: "What does the rabbit look for?",
         options: [{id:"A",label:"Carrots"},{id:"B",label:"Books"},{id:"C",label:"Shoes"}],
         correctOptionId: "A", explanation: "Le texte dit que le lapin cherche des carottes."
@@ -134,7 +134,7 @@ test("generates a validated AI story and preserves supplied objective IDs", asyn
   assert.equal(result.level, "Explorer");
   assert.deepEqual(
     Array.from(result.objectiveIds).sort(),
-    ["prairie-soleil-explorer-v1", "prairie-soleil-explorer-g1", "prairie-soleil-explorer-r1"].sort()
+    ["prairie-soleil-explorer-v1-rev2", "prairie-soleil-explorer-g1-rev2", "prairie-soleil-explorer-r1-rev2"].sort()
   );
   assert.equal(result.questions.length, 3);
   assert.ok(result.questions.every((question) => question.options.length === 3));
@@ -171,7 +171,7 @@ test("fallback stories exist for all four worlds and all three levels", async ()
       assert.equal(result.worldId, worldId);
       assert.equal(result.level, level);
       assert.equal(result.questions.length, 3);
-      const expectedReadingId = worldId + "-" + level.toLowerCase() + "-r1";
+      const expectedReadingId = objectiveCatalog.objectiveIdFor(worldId, level, "r1");
       assert.ok(result.questions.every((question) =>
         question.options.length === 3 &&
         question.options.some((option) => option.id === question.correctOptionId) &&
@@ -190,9 +190,9 @@ test("falls back if Groq returns an invented objective ID", async () => {
   const result = await f.service.generateStory(context());
 
   assert.equal(result.source, "fallback");
-  assert.deepEqual(Array.from(result.objectiveIds), ["prairie-soleil-explorer-r1"]);
+  assert.deepEqual(Array.from(result.objectiveIds), ["prairie-soleil-explorer-r1-rev2"]);
   assert.ok(result.questions.every((question) =>
-    question.objectiveId === "prairie-soleil-explorer-r1"
+    question.objectiveId === "prairie-soleil-explorer-r1-rev2"
   ));
 });
 
@@ -208,14 +208,19 @@ test("rejects an unknown world, mismatched CEFR, and unknown topic IDs", () => {
   assert.throws(() => f.service.validateStoryInput(context({ weakTopics: ["not-an-objective"] })), {
     code: "INVALID_INPUT"
   });
-  assert.throws(() => f.service.validateStoryInput(context({
-    worldId: "cascade-cristal",
+  // Le thème d'un objectif est garanti par son rattachement SQL (monde/niveau/ID/catégorie).
+  // Un intitulé de compétence grammatical ou dialogué ne doit pas être rejeté par mots-clés.
+  assert.doesNotThrow(() => f.service.validateStoryInput(context({
+    worldId: "sommets-etoiles",
     objectives: [
-      { id: "cascade-cristal-explorer-v1", title: "Lexique : les objets scolaires", category: "Vocabulary" }
+      {
+        id: "sommets-etoiles-explorer-g2-rev2",
+        title: "Formuler une demande polie",
+        category: "Grammar",
+        description: "Choisir can ou could dans une demande courte."
+      }
     ]
-  })), {
-    code: "OBJECTIVE_THEME_MISMATCH"
-  });
+  })));
   assert.throws(() => f.service.validateStoryInput(context({
     topic: "School supplies and classrooms"
   })), {
