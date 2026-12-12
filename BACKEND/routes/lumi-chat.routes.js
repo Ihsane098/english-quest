@@ -1,18 +1,26 @@
-const express = require("express");
+'use strict';
 
-const { replyToLumi } = require("../controllers/lumi-chat.controller");
-const { lumiChatLimiter } = require("../middleware/rate-limit.middleware");
-const authenticate = require("../middleware/auth.middleware");
-const authorizeRoles = require("../middleware/role.middleware");
+const express = require('express');
+const { replyToLumi } = require('../controllers/lumi-chat.controller');
+const { lumiChatLimiter } = require('../middleware/rate-limit.middleware');
+const authenticate = require('../middleware/auth.middleware');
+const authorizeRoles = require('../middleware/role.middleware');
 
 const router = express.Router();
 
-// En mode production, exiger une session JWT enfant.
-// Le mode sans authentification est reserve a la demonstration locale.
-if (process.env.LUMI_CHAT_REQUIRE_AUTH === "true") {
-    router.use(authenticate, authorizeRoles("child"));
+// Le bypass est reserve a la demo locale.
+// En production, ou si REQUIRE_AUTH=true, un JWT enfant reste obligatoire.
+const isLocalDemo =
+  process.env.LUMI_CHAT_DEMO_MODE === 'true' &&
+  process.env.LUMI_CHAT_REQUIRE_AUTH !== 'true' &&
+  process.env.NODE_ENV !== 'production';
+
+if (isLocalDemo) {
+  console.warn('[Lumi Chat] Mode demo local actif : JWT non requis.');
+} else {
+  router.use(authenticate, authorizeRoles('child'));
 }
 
-router.post("/", lumiChatLimiter, replyToLumi);
+router.post('/', lumiChatLimiter, replyToLumi);
 
 module.exports = router;

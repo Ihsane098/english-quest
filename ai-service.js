@@ -1,22 +1,4 @@
-const APP_CONFIG = {
-    backendBaseUrl: '',
-    endpoints: {
-        authLogin: '/api/auth/login',
-        progressSync: '/api/progress/sync',
-        aiGenerate: '/api/ai/generate',
-        voiceSave: '/api/voice/save',
-        voiceQuery: '/api/voice/query'
-    },
-    voiceDb: {
-        enabled: true,
-        storageKey: 'curiofun_voice_db_v1'
-    },
-    aiModel: {
-        provider: 'backend-or-gemini',
-        geminiModel: 'gemini-3-flash-preview',
-        apiKey: ''
-    }
-};
+// Uses the shared APP_CONFIG loaded by config.js; do not redeclare it.
 
 async function callAIModelJSON(prompt, responseSchema, fallbackValue) {
     try {
