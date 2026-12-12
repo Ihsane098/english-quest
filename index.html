@@ -219,7 +219,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button type="button" id="btn-role-parent" onclick="selectUserRole('parent')" class="tile-choice tile-peach">
                             <span class="tile-arrow">↗</span>
-                            <div class="parent-illustration-wrap"><img class="parent-illustration" src="./assets/parents-3d.png" alt="Illustration 3D des parents" /></div>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-100 flex items-center justify-center text-3xl mb-2" aria-hidden="true">👨‍👩‍👧</div>
                             <div class="font-game font-bold text-xl text-slate-900">Parent</div>
                             <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Suivi & progression</div>
                         </button>
@@ -261,7 +261,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                 </div>
 
 
-                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><span class="text-4xl">🐶</span><div class="text-left"><strong class="font-game text-lg">Pip, ton compagnon</strong><p class="text-sm">Il t’encourage pendant toutes tes missions !</p></div></div>
+                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-companion-image"><div class="text-left"><strong class="font-game text-lg">Lumi, ton guide intelligent ✨</strong><p class="text-sm">Lumi t’accompagne pendant toute la leçon, répond à tes questions et t’encourage dans chaque activité !</p></div></div>
 
                 <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-6 text-left">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -358,7 +358,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Cours de Lumi</span>
                     <button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Activités</button>
                 </div>
-                <div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
+                <div class="lumi-lesson-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-lesson-guide__image"><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">Je vais t’expliquer la leçon pas à pas. N’hésite pas à me poser tes questions !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
             </div>
         </section>
         <!-- Histoire interactive (sans boutons Happy/Sleepy hors contexte) -->
