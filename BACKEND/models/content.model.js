@@ -22,8 +22,10 @@ async function readPublic(conn,childId,row,plan){
 }
 // Appel interne seulement, apres generation et validation IA (hors transaction).
 // Recontrole le niveau, le monde et les objectifs sous verrou enfant.
-async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated}){
+async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated,assessmentEligible=false}){
     id(childId,"childId");
+    if(typeof assessmentEligible!=="boolean" || (assessmentEligible && type==="lesson"))
+        fail("VALIDATION","Eligibilite pedagogique invalide");
     if(!["lesson","exercise","story"].includes(type))fail("VALIDATION","Type de contenu invalide");
     if(type==="exercise")id(parentContentId,"parentContentId");
     else if(parentContentId!==null)fail("VALIDATION","Ce contenu ne peut pas avoir de cours parent");
@@ -41,7 +43,7 @@ async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=
         const [saved]=await conn.execute(
             `INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source)
              VALUES (?,?,?,?,?,?,?,?)`,
-            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify(clean.body),clean.source]);
+            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible}),clean.source]);
         for(const q of clean.questions){
             await conn.execute(
                 `INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order)
