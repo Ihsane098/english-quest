@@ -236,3 +236,46 @@ test("fallback uses the requested helper language for vocabulary and explanation
   assert.equal(result.words[0].translation, "conejo");
   assert.match(result.questions[0].explanation, /bosque/i);
 });
+
+test('Reading fallback texts match the revised skills and formats', () => {
+  const prairieStarter = fallbackStories['prairie-soleil'].Starter.english;
+  assert.match(prairieStarter, /rabbit/i);
+  assert.match(prairieStarter, /forest/i);
+  assert.match(prairieStarter, /carrots/i);
+  assert.match(prairieStarter, /jumps/i);
+  assert.equal(prairieStarter.split(/[.!?]+/).filter((part) => part.trim()).length, 3);
+
+  const prairieExplorer = fallbackStories['prairie-soleil'].Explorer.english;
+  assert.match(prairieExplorer, /forest/i);
+  assert.match(prairieExplorer, /eats berries/i);
+  assert.match(prairieExplorer, /rests under/i);
+  assert.equal(prairieExplorer.split(/[.!?]+/).filter((part) => part.trim()).length, 6);
+
+  const cascadeAdventurer = fallbackStories['cascade-cristal'].Adventurer.english;
+  assert.match(cascadeAdventurer, /Saturday/i);
+  assert.match(cascadeAdventurer, /Sunday/i);
+  assert.match(cascadeAdventurer, /choose Sunday/i);
+
+  const summitsStarter = fallbackStories['sommets-etoiles'].Starter.english;
+  const summitsExplorer = fallbackStories['sommets-etoiles'].Explorer.english;
+  const summitsAdventurer = fallbackStories['sommets-etoiles'].Adventurer.english;
+  assert.equal(summitsStarter.split('\\n').length, 4);
+  assert.equal(summitsExplorer.split('\\n').length, 5);
+  assert.equal(summitsAdventurer.split('\\n').length, 7);
+  assert.match(summitsExplorer, /Would you like me to walk beside you/);
+  assert.match(summitsAdventurer, /finish it together/);
+
+  const chateauStarter = fallbackStories['chateau-nuages'].Starter.english;
+  assert.match(chateauStarter, /green garden/i);
+  assert.match(chateauStarter, /red door/i);
+  assert.match(chateauStarter, /happy bird/i);
+
+  const chateauExplorer = fallbackStories['chateau-nuages'].Explorer.english;
+  assert.match(chateauExplorer, /cloudy morning/i);
+  assert.match(chateauExplorer, /feel excited/i);
+
+  const chateauAdventurer = fallbackStories['chateau-nuages'].Adventurer.english;
+  assert.match(chateauAdventurer, /first page/i);
+  assert.match(chateauAdventurer, /Because the room/i);
+  assert.equal(chateauAdventurer.split(/[.!?]+/).filter((part) => part.trim()).length, 6);
+});
