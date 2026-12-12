@@ -330,8 +330,10 @@ function buildFallbackStory(context) {
   };
 }
 
-async function generateStory(input) {
+async function generateStory(input, recommendedDifficulty) {
   const context = validateStoryInput(input);
+  if (recommendedDifficulty !== undefined && !["easy","medium","hard"].includes(recommendedDifficulty))
+    throw serviceError("INVALID_INPUT","Unknown recommended difficulty");
 
   const systemPrompt = [
     "You are Lumi, a safe and encouraging English teacher for primary-school children aged about 10.",
@@ -340,6 +342,7 @@ async function generateStory(input) {
     "Explorer A1+: a little more varied vocabulary and connected sentences, about 55-80 words.",
     "Adventurer A2: richer but child-friendly descriptions and simple event links, about 80-110 words.",
     "Use weakTopics to give extra practice and masteredTopics only for familiar material.",
+    ...(recommendedDifficulty ? ["Adapt the reading and questions to recommendedDifficulty within the exact CEFR and objective: easy uses direct details and short sentences; medium uses connected details; hard uses richer connections appropriate to the same level. Every answer must be supported by the text."] : []),
     "Use only the objective IDs supplied in the input. Never invent or rename an objective ID.",
     "The story must match the world theme. Do not request or include personal information.",
     "No violence, frightening content, adult themes, unsafe instructions, advertising, or external links.",
@@ -361,7 +364,8 @@ async function generateStory(input) {
     helperLanguage: context.helperLanguageName,
     objectives: context.objectives,
     weakTopics: context.weakTopics,
-    masteredTopics: context.masteredTopics
+    masteredTopics: context.masteredTopics,
+    ...(recommendedDifficulty ? { recommendedDifficulty } : {})
   });
 
   try {
@@ -369,7 +373,7 @@ async function generateStory(input) {
     return validateStoryOutput(generated, context);
   } catch (error) {
     // Aucun texte reçu de l'enfant ni secret n'est ajouté au journal.
-    console.warn("Lumi adaptive story fallback:", error?.code || error?.status || error?.name || "Error", error?.message || "No error details");
+    console.warn("Lumi adaptive story fallback:", error?.code || error?.status || error?.name || "Error");
     return buildFallbackStory(context);
   }
 }
