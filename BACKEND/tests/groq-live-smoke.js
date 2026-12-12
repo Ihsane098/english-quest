@@ -58,12 +58,12 @@ async function main() {
     schoolYear: 5,
     helperLanguage: "fr",
     objectives: [
-      { id: "prairie-soleil-explorer-v1", title: "Lexique : les animaux de la forêt", category: "Vocabulary" },
-      { id: "prairie-soleil-explorer-g1", title: "Structures : décrire les animaux au présent simple", category: "Grammar" },
-      { id: "prairie-soleil-explorer-r1", title: "Lire : comprendre une histoire sur les animaux", category: "Reading" }
+      { id: "prairie-soleil-explorer-v1-rev2", title: "Lexique : les animaux de la forêt", category: "Vocabulary" },
+      { id: "prairie-soleil-explorer-g1-rev2", title: "Structures : décrire les animaux au présent simple", category: "Grammar" },
+      { id: "prairie-soleil-explorer-r1-rev2", title: "Lire : comprendre une histoire sur les animaux", category: "Reading" }
     ],
-    weakTopics: ["prairie-soleil-explorer-g1"],
-    masteredTopics: ["prairie-soleil-explorer-v1"]
+    weakTopics: ["prairie-soleil-explorer-g1-rev2"],
+    masteredTopics: ["prairie-soleil-explorer-v1-rev2"]
   });
   if (story.source !== "ai") {
     throw new Error("Short Story a utilisé le fallback. Vérifie la réponse du modèle et les journaux Groq.");
@@ -80,7 +80,7 @@ async function main() {
     worldId: "prairie-soleil",
     helperLanguage: "fr",
     objective: {
-      id: "prairie-soleil-explorer-g1",
+      id: "prairie-soleil-explorer-g1-rev2",
       title: "Structures : décrire les animaux au présent simple",
       category: "Grammar"
     },
