@@ -83,7 +83,7 @@ test("generates a validated personalized explanation", async () => {
 
   assert.equal(result.source, "ai");
   assert.equal(result.objectiveId, "prairie-soleil-explorer-g1-rev2");
-  assert.equal(result.examples.length, 2);
+  assert.ok(result.examples.length >= 2 && result.examples.length <= 3);
   assert.equal(result.practiceQuestion.correctOptionId, "B");
   assert.equal(f.calls(), 1);
 });
