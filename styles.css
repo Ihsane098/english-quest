@@ -199,3 +199,17 @@ h1, h2, h3, h4, .font-game {
 @keyframes voiceWave{from{transform:scaleY(.55);opacity:.65}to{transform:scaleY(1.15);opacity:1}}
 @keyframes voiceTwinkle{0%,100%{transform:scale(.85) rotate(0);opacity:.65}50%{transform:scale(1.15) rotate(18deg);opacity:1}}
 @media(max-width:640px){.voice-workshop{padding:20px 14px}.voice-sound-stage{height:158px}.voice-mic-orb{width:98px;height:98px;border-radius:34px}.voice-mic-orb span{font-size:42px}.voice-prompt-card{padding:18px 12px}}
+
+
+/* Storybook adventure illustration */
+.story-adventure-stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.story-adventure-art{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,24px);width:min(100%,520px);min-height:190px;padding:22px 18px 34px;overflow:hidden;border:2px solid #d6c7a2;border-radius:28px;background:radial-gradient(circle at 50% 20%,#fff9df 0,#f6e8c5 48%,#d9e9c8 100%);box-shadow:inset 0 0 0 6px rgba(255,255,255,.45),0 10px 22px rgba(83,99,65,.12)}
+.story-art-book{z-index:2;font-size:clamp(66px,12vw,92px);filter:drop-shadow(0 8px 5px rgba(80,53,35,.2));transform:rotate(-8deg);animation:storybook-float 3.5s ease-in-out infinite}
+.story-art-map{z-index:3;font-size:clamp(48px,9vw,68px);filter:drop-shadow(0 6px 4px rgba(80,53,35,.18));transform:rotate(9deg) translateY(13px);animation:storybook-float 3.5s ease-in-out -1.5s infinite}
+.story-art-tree{z-index:1;font-size:clamp(42px,8vw,62px);filter:drop-shadow(0 5px 3px rgba(45,75,48,.16))}
+.story-art-tree--left{transform:translateY(18px) rotate(-7deg)}
+.story-art-tree--right{transform:translateY(14px) rotate(7deg)}
+.story-art-path{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:20px;letter-spacing:4px;opacity:.9}
+.story-adventure-caption{margin:0;color:#66523a;font-size:clamp(13px,2.5vw,16px);font-weight:900}
+@keyframes storybook-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(prefers-reduced-motion:reduce){.story-art-book,.story-art-map{animation:none}}
