@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { id, fail, transaction, requireOwner } = require("./helpers");
+const { validateSkillResults } = require("../services/placement-skills.service");
 
 // Les anciennes evaluations ne contenant qu'un niveau restent valides.
 async function getPlacementState(childId, parentId) {
@@ -9,7 +10,7 @@ async function getPlacementState(childId, parentId) {
         `SELECT s.english_level AS currentLevel,
                 r.id AS resultId, r.english_level AS level, r.cefr,
                 r.score, r.max_score AS maxScore, r.strengths,
-                r.weaknesses, r.feedback, r.created_at AS createdAt
+                r.weaknesses, r.feedback, r.skill_results AS skillResults, r.created_at AS createdAt
          FROM children c
          JOIN child_stats s ON s.child_id = c.id
          LEFT JOIN level_test_results r ON r.child_id = c.id
@@ -37,14 +38,14 @@ async function getPlacementState(childId, parentId) {
             score: row.score, maxScore: row.maxScore,
             strengths: parseList(row.strengths),
             weaknesses: parseList(row.weaknesses),
-            feedback: row.feedback, createdAt: row.createdAt
+            feedback: row.feedback, skillResults: parseList(row.skillResults ?? null), createdAt: row.createdAt
         }
     };
 }
 
 // Le verrou MySQL et la contrainte UNIQUE protegent aussi les appels concurrents.
 // L'insertion du rapport et la mise a jour du niveau reussissent ensemble.
-async function savePlacementResult({ childId, parentId, evaluation, score, maxScore }) {
+async function savePlacementResult({ childId, parentId, evaluation, score, maxScore, skillResults }) {
     const levels = { Starter: "A1", Explorer: "A1+", Adventurer: "A2" };
     if (!evaluation || !Object.hasOwn(levels, evaluation.level) ||
         levels[evaluation.level] !== evaluation.cefr ||
@@ -57,6 +58,7 @@ async function savePlacementResult({ childId, parentId, evaluation, score, maxSc
         typeof evaluation.feedback !== "string" || !evaluation.feedback.trim()) {
         fail("VALIDATION", "Resultat de placement invalide");
     }
+    const validatedSkills = validateSkillResults(skillResults, score, maxScore);
     try {
         return await transaction(async conn => {
             await requireOwner(conn, childId, parentId, true);
@@ -74,11 +76,11 @@ async function savePlacementResult({ childId, parentId, evaluation, score, maxSc
             }
             await conn.execute(
                 `INSERT INTO level_test_results
-                 (child_id, english_level, cefr, score, max_score, strengths, weaknesses, feedback)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                 (child_id, english_level, cefr, score, max_score, strengths, weaknesses, feedback, skill_results)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [childId, evaluation.level, evaluation.cefr, score, maxScore,
                  JSON.stringify(evaluation.strengths),
-                 JSON.stringify(evaluation.weaknesses), evaluation.feedback]
+                 JSON.stringify(evaluation.weaknesses), evaluation.feedback, JSON.stringify(validatedSkills)]
             );
             const [updated] = await conn.execute(
                 `UPDATE child_stats SET english_level = ?, version = version + 1

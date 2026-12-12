@@ -2,6 +2,7 @@ const questions = require("../data/level-test.questions");
 const { evaluateLevel } = require("../services/level-test.service");
 const childModel = require("../models/child.model");
 const levelModel = require("../models/level-test.model");
+const { calculateSkillResults } = require("../services/placement-skills.service");
 
 const evaluationsInProgress = new Set();
 
@@ -83,7 +84,8 @@ async function evaluateLevelTest(req, res) {
             });
         }
 
-        const score = results.filter(result => result.isCorrect).length;
+        const skillResults = calculateSkillResults(results);
+        const score = Object.values(skillResults).reduce((n, skill) => n + skill.correct, 0);
         let evaluation;
         try {
             evaluation = await evaluateLevel(results);
@@ -95,11 +97,11 @@ async function evaluateLevelTest(req, res) {
         }
 
         await levelModel.savePlacementResult({
-            childId, parentId, evaluation, score, maxScore: questions.length
+            childId, parentId, evaluation, score, maxScore: questions.length, skillResults
         });
         return res.status(200).json({
             level: evaluation.level, cefr: evaluation.cefr,
-            score, maxScore: questions.length,
+            score, maxScore: questions.length, skillResults,
             strengths: evaluation.strengths, weaknesses: evaluation.weaknesses,
             feedback: evaluation.feedback, has_taken_test: true
         });

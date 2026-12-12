@@ -10,6 +10,7 @@ function fixture({ completed = false, aiFailure = false, hold = null } = {}) {
     let calls = 0, saved = null;
     const evaluation = { level: "Explorer", cefr: "A1+", strengths: ["Vocabulary"], weaknesses: ["Grammar"], feedback: "Continue !" };
     const deps = {
+        "../services/placement-skills.service": require("../services/placement-skills.service"),
         "../data/level-test.questions": questions,
         "../services/level-test.service": {
             async evaluateLevel() {
@@ -41,6 +42,8 @@ test("correction serveur et refus du second test", async () => {
     assert.equal(res.code, 200);
     assert.equal(res.body.score, questions.length);
     assert.equal(f.saved().parentId, 7);
+    assert.deepEqual(res.body.skillResults, { Vocabulary:{correct:4,total:4}, Grammar:{correct:4,total:4}, Reading:{correct:3,total:3} });
+    assert.deepEqual(f.saved().skillResults, res.body.skillResults);
     const retry = f.response();
     await f.controller.evaluateLevelTest(f.req, retry);
     assert.equal(retry.code, 409);
@@ -101,4 +104,19 @@ test("une evaluation concurrente est refusee", async () => {
     }
     assert.equal(first.code, 200);
     assert.equal(f.calls(), 1);
+});
+
+ test("les scores fournis par le client ne changent pas la correction", async () => {
+    const f=fixture();
+    f.req.body.answers[0].studentAnswer = "Cat";
+    f.req.body.answers[0].isCorrect = true;
+    f.req.body.skillResults = {Vocabulary:{correct:4,total:4}};
+    f.req.body.score = 11;
+    const res=f.response();
+    await f.controller.evaluateLevelTest(f.req,res);
+    assert.equal(res.code,200);
+    assert.equal(res.body.score,10);
+    assert.equal(res.body.skillResults.Vocabulary.correct,3);
+    assert.equal(f.saved().skillResults.Vocabulary.correct,3);
+    assert.equal(f.calls(),1);
 });
