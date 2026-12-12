@@ -823,7 +823,9 @@ async function generateNewAIStory() {
         const title = document.getElementById('story-title');
         const emoji = document.getElementById('story-visual-emoji');
         if (title) title.textContent = result.title || ('Une aventure dans ' + world.title);
-        if (emoji) emoji.textContent = world.icon;
+        if (emoji) {
+            emoji.innerHTML = '<div class="story-adventure-art"><span class="story-art-tree story-art-tree--left" aria-hidden="true">🌲</span><span class="story-art-book" aria-hidden="true">📖</span><span class="story-art-map" aria-hidden="true">🗺️</span><span class="story-art-tree story-art-tree--right" aria-hidden="true">🌳</span><span class="story-art-path" aria-hidden="true">🍄　🌿　🪵</span></div><p class="story-adventure-caption">Ouvre le livre… et suis la carte vers l’aventure !</p>';
+        }
         if (rawEl) rawEl.innerHTML = renderInteractiveStoryText(storyText || 'L’histoire arrive bientôt !', Array.isArray(result.vocabulary) ? result.vocabulary : []);
         const vocab = Array.isArray(result.vocabulary) ? result.vocabulary : [];
         if (vocabularyBox) vocabularyBox.innerHTML = vocab.map((item,index) =>
