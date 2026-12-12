@@ -43,3 +43,13 @@ test("catalogue absent, doublons et objectifs hors monde refuses",()=>{
 test("incoherence de compteurs refusee",()=>{
     assert.throws(()=>plan([o("v1","Vocabulary",{totalAnswers:2,correctAnswers:1,incorrectAnswers:0})]),{code:"CATALOGUE_INVALID"});
 });
+
+test("le plan expose une difficulte par objectif sans modifier le contexte IA existant",()=>{
+    const a=o("g1","Grammar",{totalAnswers:5,correctAnswers:1,incorrectAnswers:4,mastery:20});
+    const b=o("v1","Vocabulary",{totalAnswers:5,correctAnswers:4,incorrectAnswers:1,mastery:80,isMastered:true});
+    const p=plan([a,b]);
+    assert.equal(p.difficultyPlan[a.id],"easy");
+    assert.equal(p.difficultyPlan[b.id],"hard");
+    assert.equal(p.level,"Explorer");
+    assert.equal(Object.hasOwn(p.context,"difficultyPlan"),false);
+});

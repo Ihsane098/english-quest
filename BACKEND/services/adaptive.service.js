@@ -1,6 +1,7 @@
 "use strict";
 const { WORLD_IDS } = require("./world.service");
 const { LEVELS } = require("./profile.service");
+const { recommendDifficulty } = require("./difficulty.service");
 const CEFR = Object.freeze({Starter:"A1",Explorer:"A1+",Adventurer:"A2"});
 const THEMES = Object.freeze({
     "prairie-soleil":"Animals and nature",
@@ -40,6 +41,8 @@ function buildAdaptivePlan({worldId,level,objectives,skillResults=null,schoolYea
         isRequired:o.isRequired,isMastered:o.isMastered,mastery:o.mastery,
         totalAnswers:o.totalAnswers,correctAnswers:o.correctAnswers,incorrectAnswers:o.incorrectAnswers,
         status:classify(o),placementRate:placementRate(skillResults,o.category)
+    })).map(o=>({ ...o, ...recommendDifficulty({level, category:o.category,
+        placementRate:o.placementRate,totalAnswers:o.totalAnswers,mastery:o.mastery,isMastered:o.isMastered})
     })).sort((a,b)=>{
         // D'abord les objectifs obligatoires non maitrises, puis facultatifs, puis revision.
         const tier=o=>o.isMastered?2:o.isRequired?0:1;
@@ -66,6 +69,7 @@ function buildAdaptivePlan({worldId,level,objectives,skillResults=null,schoolYea
         objectives:ranked.map(({id,title,category,description})=>({id,title,category,description})),
         weakTopics,masteredTopics
     };
-    return {worldId,level,cefr:CEFR[level],priorityObjectiveIds,objectives:ranked,context};
+    const difficultyPlan=Object.fromEntries(ranked.map(o=>[o.id,o.difficulty]));
+    return {worldId,level,cefr:CEFR[level],priorityObjectiveIds,objectives:ranked,difficultyPlan,context};
 }
 module.exports={buildAdaptivePlan,placementRate,THEMES};
