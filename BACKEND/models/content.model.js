@@ -1,6 +1,7 @@
 "use strict";
 const {id,fail,transaction}=require("./helpers");
 const {loadAdaptivePlan}=require("./adaptive.model");
+const {buildExerciseInput}=require("../services/exercise-integration.service");
 const {validateLessonSnapshot}=require("../services/lesson-integration.service");
 const {normalizeGenerated,toPublicContent,decode}=require("../services/content-storage.service");
 const CONTENT_FIELDS="id, world_id AS worldId, english_level AS level, content_type AS contentType, parent_content_id AS parentContentId, title, content, source";
@@ -23,12 +24,13 @@ async function readPublic(conn,childId,row,plan){
 }
 // Appel interne seulement, apres generation et validation IA (hors transaction).
 // Recontrole le niveau, le monde et les objectifs sous verrou enfant.
-async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated,assessmentEligible=false,lessonContext=null}){
+async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=null,generated,assessmentEligible=false,lessonContext=null,exerciseDifficultyPlan=null}){
     id(childId,"childId");
     if(typeof assessmentEligible!=="boolean" || (assessmentEligible && type==="lesson"))
         fail("VALIDATION","Eligibilite pedagogique invalide");
     if(!["lesson","exercise","story"].includes(type))fail("VALIDATION","Type de contenu invalide");
     if(lessonContext!==null&&type!=="lesson")fail("VALIDATION","Instantane reserve au cours");
+    if(exerciseDifficultyPlan!==null&&type!=="exercise")fail("VALIDATION","Plan reserve aux exercices");
     if(type==="exercise")id(parentContentId,"parentContentId");
     else if(parentContentId!==null)fail("VALIDATION","Ce contenu ne peut pas avoir de cours parent");
     return transaction(async conn=>{
@@ -39,14 +41,22 @@ async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=
             const parent=await findOwned(conn,childId,parentContentId);
             assertScope(parent,plan);
             if(parent.contentType!=="lesson")fail("VALIDATION","Le contenu parent doit etre un cours");
-            parentObjectiveIds=decode(parent.content).objectiveIds;
+            const metadata=decode(parent.content);
+            parentObjectiveIds=metadata.objectiveIds;
+            if(exerciseDifficultyPlan!==null){
+                const input=buildExerciseInput({row:parent,metadata,plan});
+                if(Object.keys(exerciseDifficultyPlan).length!==parentObjectiveIds.length||parentObjectiveIds.some(id=>exerciseDifficultyPlan[id]!==input.difficultyPlan[id]))
+                    fail("CONTENT_SCOPE_MISMATCH","Plan de difficulte modifie depuis la generation");
+                if(generated.source==="ai"&&(!Array.isArray(generated.questions)||generated.questions.some(q=>String(q.difficulty).toLowerCase()!==exerciseDifficultyPlan[q.objectiveId])))
+                    fail("INVALID_CONTENT","Difficulte generee hors plan");
+            }
         }
         const clean=normalizeGenerated({type,generated,plan,parentObjectiveIds});
         const snapshot=lessonContext===null?null:validateLessonSnapshot(lessonContext,plan,generated);
         const [saved]=await conn.execute(
             `INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source)
              VALUES (?,?,?,?,?,?,?,?)`,
-            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible,...(snapshot?{lessonContext:snapshot}:{})}),clean.source]);
+            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible,...(snapshot?{lessonContext:snapshot}:{}),...(exerciseDifficultyPlan?{exerciseDifficultyPlan}:{})}),clean.source]);
         for(const q of clean.questions){
             await conn.execute(
                 `INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order)
@@ -68,4 +78,13 @@ async function getContent(childId,contentId){
         return readPublic(conn,childId,row,plan);
     });
 }
-module.exports={saveGeneratedContent,getContent};
+async function getExerciseInput(childId,worldId,lessonId){
+    id(childId,"childId");id(lessonId,"lessonId");
+    return transaction(async conn=>{
+        const plan=await loadAdaptivePlan(conn,childId,worldId);
+        const row=await findOwned(conn,childId,lessonId);
+        assertScope(row,plan);
+        return buildExerciseInput({row,metadata:decode(row.content),plan});
+    });
+}
+module.exports={saveGeneratedContent,getContent,getExerciseInput};

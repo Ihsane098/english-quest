@@ -99,3 +99,45 @@ test('world-topic matching accepts catalogue wording and rejects unrelated theme
   assert.equal(catalog.matchesWorldTheme('Weather forecast', 'prairie-soleil'), false);
 });
 
+test('all 72 SQL rows in migration 006 are accepted with their real category and scope', () => {
+  const migrationPath = path.join(__dirname, '../database/migrations/006_pedagogical_catalogue_rev2.sql');
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+  const rowPattern = /\('([^']*)','([^']*)','([^']*)','([^']*)','([^']*)','([^']*)',([01]),([01])\)/g;
+  const rows = [...sql.matchAll(rowPattern)].map((match) => ({
+    id: match[1],
+    worldId: match[2],
+    level: match[3],
+    title: match[4],
+    category: match[5],
+    description: match[6],
+    required: Number(match[7]),
+    active: Number(match[8])
+  }));
+
+  assert.equal(rows.length, 72, 'migration 006 must define exactly 72 new objectives');
+  assert.equal(new Set(rows.map((row) => row.id)).size, 72, 'SQL objective IDs must be unique');
+
+  const checkedIds = new Set();
+  for (const row of rows) {
+    const match = row.id.match(/-(v1|v2|g1|g2|r1|s1)-rev2$/);
+    assert.ok(match, 'ID must use a known rev2 SQL suffix: ' + row.id);
+    assert.equal(
+      catalog.objectiveIdFor(row.worldId, row.level, match[1]),
+      row.id,
+      'objectiveIdFor must reproduce the exact SQL ID'
+    );
+    assert.equal(row.active, 1, row.id + ' must be active after migration 006');
+    const validated = catalog.validateObjective(row, row.worldId, row.level);
+    assert.equal(validated.id, row.id);
+    assert.equal(validated.category, row.category);
+    checkedIds.add(validated.id);
+  }
+
+  assert.equal(checkedIds.size, 72);
+  assert.deepEqual([...checkedIds].sort(), [...catalog.OBJECTIVE_IDS].sort());
+
+  const deactivationBlock = sql.split('UPDATE world_objectives SET active=0 WHERE id IN (')[1]?.split(');')[0];
+  assert.ok(deactivationBlock, 'migration must deactivate legacy IDs');
+  const legacyIds = [...deactivationBlock.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.equal(legacyIds.length, 72, 'all 72 legacy IDs must be deactivated');
+});
